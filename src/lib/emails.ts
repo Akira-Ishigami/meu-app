@@ -18,6 +18,14 @@ export type EmailTab = keyof typeof EMAIL_TABS;
 export const gmailUrl = (messageId: string) => `https://mail.google.com/mail/u/0/#all/${messageId}`;
 export const isPast = (email: Pick<Email, "due_date">, today: string) => email.due_date !== null && email.due_date < today;
 
+/** Compras são guardadas como "R$ 75,90 em Valorant": separa o valor do resto. */
+export function purchase(title: string): { cents: number | null; what: string } {
+  const found = title.match(/R\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?/);
+  if (!found) return { cents: null, what: title };
+  const what = title.replace(found[0], "").replace(/^[\s,:-]*(?:(?:em|no|na|de)\s)?|(?:\s(?:em|por|de))?[\s,:-]*$/g, "");
+  return { cents: Number(found[1].replaceAll(".", "")) * 100 + Number(found[2] ?? 0), what: what ? what[0].toUpperCase() + what.slice(1) : title };
+}
+
 /** Importantes primeiro, depois o prazo mais próximo, depois o mais recente. Prazo vencido vai para o fim. */
 export const sortEmails = <T extends Email>(emails: T[], today: string): T[] => {
   const key = (e: T) => [isPast(e, today) ? 1 : 0, e.important ? 0 : 1, e.due_date ?? "9999"].join(" ");

@@ -66,11 +66,26 @@ async function photo(request) {
   }
 }
 
-// Tocar na notificação traz o app de volta.
+// Aviso que chega do servidor, com o app fechado.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data.json(); } catch { /* sem conteúdo */ }
+  // O iPhone cancela a permissão de quem recebe e não mostra nada: sempre mostra.
+  event.waitUntil(self.registration.showNotification(data.title || "Meu Dia", {
+    body: data.body || "Tem algo na hora.", tag: data.tag, renotify: Boolean(data.tag), icon: "/icons/app-192.png", data: { url: data.url || "/" },
+  }));
+});
+
+// Tocar na notificação traz o app de volta, já na tela certa.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = event.notification.data?.url || "/";
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => (list[0] ? list[0].focus() : self.clients.openWindow("/"))),
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async ([open]) => {
+      if (!open) return self.clients.openWindow(url);
+      await open.focus();
+      if (url !== "/" && new URL(open.url).pathname !== url) await open.navigate(url).catch(() => {});
+    }),
   );
 });
 

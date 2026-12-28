@@ -13,6 +13,8 @@ import { describeRule, nextOccurrence } from "@/lib/recurrence";
 import { requireUser, unwrap } from "@/lib/supabase/server";
 import type { ReadingPlan, Reminder } from "@/lib/types";
 import { act } from "@/lib/offline/act";
+import { normalizeSearch } from "@/lib/text";
+import { isWater, WATER } from "@/lib/water";
 
 export const metadata: Metadata = { title: "Lembretes" };
 
@@ -34,6 +36,12 @@ export default async function RemindersPage({ searchParams }: PageProps<"/lembre
     .map((r) => ({ r, next: r.active ? nextOccurrence(r, now) : null }))
     .sort((a, b) => (a.next ?? "9999").localeCompare(b.next ?? "9999"));
 
+  const known = new Set(reminders.map(({ r }) => normalizeSearch(r.title)));
+  const ready = [WATER, ...ROUTINE.filter((r) => !r.reading).map((r) => r.title)].every((title) => known.has(normalizeSearch(title)));
+  // Os copos do dia têm tela própria e apareceriam aqui em oito linhas iguais.
+  const cups = archived ? [] : reminders.filter(({ r }) => isWater(r.title));
+  const shown = reminders.filter((x) => !cups.includes(x));
+
   return (
     <>
       <PageHeader title={archived ? "Lembretes arquivados" : "Lembretes"}>
@@ -43,10 +51,11 @@ export default async function RemindersPage({ searchParams }: PageProps<"/lembre
           </FormSheet>
         )}
       </PageHeader>
-      {!archived && (
+      {!archived && !ready && (
         <div className="mb-5 grid justify-items-start gap-3 rounded-2xl bg-surface p-4">
-          <p>Água, refeições e leitura bíblica distribuídas pelo dia, na tela Hoje.</p>
-          <FormSheet title="Montar rotina do dia" trigger="Montar rotina" triggerClassName="btn border border-line" action={act("saveRoutine")}>
+          <p>Água, café da manhã, almoço e jantar já têm horários prontos.</p>
+          <ActionButton action={act("startRoutine")} className="btn btn-primary">Ligar tudo</ActionButton>
+          <FormSheet title="Montar rotina do dia" trigger="Montar rotina" triggerClassName="btn btn-quiet -ml-4" action={act("saveRoutine")}>
             <ul className="grid gap-1">
               {ROUTINE.map((r, i) => (
                 <li key={i} className="flex items-center justify-between gap-3">
@@ -66,13 +75,16 @@ export default async function RemindersPage({ searchParams }: PageProps<"/lembre
               </>
             )}
           </FormSheet>
-          <p className="text-sm text-soft">Por enquanto os lembretes só aparecem dentro do app. O aviso no WhatsApp ainda não está pronto.</p>
+          <p className="text-sm text-soft">Para ser avisado com o app fechado, libere em <Link href="/notificacoes" className="underline underline-offset-4">Notificações</Link>.</p>
         </div>
       )}
 
       {reminders.length ? (
         <List>
-          {reminders.map(({ r, next }) => (
+          {cups.length > 0 && (
+            <li><Link href="/agua" className="flex min-h-15 items-center justify-between gap-3 py-3"><span><span className="block">Beber água</span><span className="block text-sm text-soft">{cups.length} {cups.length === 1 ? "copo" : "copos"} por dia</span></span><span className="text-sm text-accent underline underline-offset-4">Ver</span></Link></li>
+          )}
+          {shown.map(({ r, next }) => (
             <li key={r.id} className="py-3">
               <FormSheet
                 title="Editar lembrete"

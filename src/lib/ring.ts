@@ -10,6 +10,12 @@ export type Level = keyof typeof LEVELS;
 export const ALARM_KINDS = { acordar: "Acordar", dormir: "Hora de dormir", geral: "Outro" } as const;
 export type AlarmKind = keyof typeof ALARM_KINDS;
 export const QUESTIONS = 4;
+/** Sugestão de cada tipo: o de acordar e o de dormir já aparecem prontos na tela. */
+export const ALARM_START: Record<AlarmKind, { title: string; time: string; weekdays: number[]; tone: ToneName; math: boolean }> = {
+  acordar: { title: "Acordar", time: "06:00", weekdays: [1, 2, 3, 4, 5], tone: "classico", math: true },
+  dormir: { title: "Dormir", time: "22:30", weekdays: [0, 1, 2, 3, 4, 5, 6], tone: "suave", math: false },
+  geral: { title: "", time: "", weekdays: [], tone: "sino", math: false },
+};
 
 export type Alarm = {
   id: string; title: string; kind: AlarmKind; time: string; weekdays: number[]; once_on: string | null;
@@ -67,7 +73,7 @@ export const nextDate = (time: string, now: { date: string; time: string }) => (
 /** Despertador de uma vez só que já passou conta como desligado. */
 export const isOn = (a: Alarm, now: number) => a.active && (a.weekdays.length > 0 || momentOf(a.once_on!, a.time) > now);
 
-export function describeDays(a: Alarm, today: string): string {
+export function describeDays(a: Pick<Alarm, "weekdays" | "once_on">, today: string): string {
   const days = [...a.weekdays].sort();
   if (!days.length) return `Uma vez, ${formatRelative(a.once_on!, today).toLowerCase()}`;
   const key = days.join("");

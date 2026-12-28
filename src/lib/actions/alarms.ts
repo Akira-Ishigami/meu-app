@@ -1,7 +1,7 @@
 "use server";
 
 import { nowLocal } from "@/lib/dates";
-import { nextDate } from "@/lib/ring";
+import { ALARM_START, nextDate } from "@/lib/ring";
 import { alarmSchema, notifySchema } from "@/lib/schemas";
 import { requireUser, unwrap } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -15,6 +15,16 @@ export async function saveAlarm(id: string | null, form: FormData): Promise<Acti
   return saveForm("alarms", alarmSchema, id, {
     ...Object.fromEntries(form), weekdays, once_on: weekdays.length || !time ? null : nextDate(time, nowLocal()),
   });
+}
+
+/** Liga o despertador pronto de acordar ou de dormir com um toque. */
+export async function startAlarm(kind: "acordar" | "dormir", active: boolean): Promise<ActionResult> {
+  if (!active || !["acordar", "dormir"].includes(kind)) return {};
+  const supabase = await requireUser();
+  const known = unwrap(await supabase.from("alarms").select("id").eq("kind", kind).is("archived_at", null).limit(1));
+  if (known?.length) return done();
+  const { error } = await supabase.from("alarms").insert({ kind, ...ALARM_START[kind] });
+  return error ? fail(error) : done();
 }
 
 export async function setAlarmActive(id: string, active: boolean): Promise<ActionResult> {

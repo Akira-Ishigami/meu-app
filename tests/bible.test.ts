@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bookFromSlug, BOOKS, bookSlug, buildPlan, chapterHref, findBook, neighbor, passageChapters } from "@/lib/bible";
 import { THEMES } from "@/data/temas";
 import { loadBook, parseReference, searchVerses, themeVerses } from "@/lib/bible-text";
-import { fitText } from "@/lib/wishes";
+import { fitText, monthsToBuy } from "@/lib/wishes";
 
 it("traz a Bíblia inteira, com os capítulos da lista de livros", async () => {
   let verses = 0;
@@ -49,6 +49,7 @@ it("diz se o desejo cabe no mês", () => {
   expect(fitText(5000, 8000)?.ok).toBe(true);
   expect(fitText(9000, 8000)?.ok).toBe(false);
   expect([fitText(null, 8000), fitText(100, null)]).toEqual([null, null]);
+  expect([monthsToBuy(9000, 4000), monthsToBuy(3000, 4000), monthsToBuy(9000, -1), monthsToBuy(9_000_000, 100)]).toEqual([3, null, null, null]);
 });
 
 describe("palavras-chave", () => {

@@ -88,8 +88,17 @@ O app Atalhos do iPhone manda o texto do aviso do banco para `/api/captura`, e o
 
 - `src/data/apoio.ts`: frases da tela **Hoje**, separadas por situação (dia andando, tarefa parada, fim do dia, tudo feito), e dos lembretes. O aparelho lembra as que já saíram: uma frase só volta depois de todas as outras da mesma lista.
 - Na hora do lembrete, um aviso aparece em qualquer tela e volta no intervalo escolhido (10 minutos, de início) até ser marcado.
-- Em **Mais > Notificações** ficam o som, o intervalo, o horário de silêncio, os tipos de aviso e as suas próprias frases. Com o app em segundo plano no computador, sai uma notificação do aparelho. Com ele fechado, ainda não.
+- Em **Mais > Notificações** ficam o som, o intervalo, o horário de silêncio, os tipos de aviso e as suas próprias frases. Com o app fechado, o aviso chega pelo envio descrito abaixo.
 - **Música** toca a sua conta do Spotify (playlists, curtidas, recentes e busca) e links guardados do Spotify e do YouTube. Ao salvar um link, o servidor pergunta o nome ao Spotify ou ao YouTube.
+
+### Avisos com o app fechado
+
+O banco chama `/api/avisos` a cada minuto (`pg_cron` e `pg_net`), e o app manda a notificação para os aparelhos que liberaram. Cada item chama na hora e mais duas vezes, e nunca repete o mesmo aviso. O despertador também chama, até no horário de silêncio.
+
+1. Rode a migração `avisos_push` e, com o app já publicado, `DATABASE_URL="..." SITE_URL="https://SEU-APP" node scripts/avisos.mjs` (precisa de `npm i --no-save pg`).
+2. No celular, abra **Mais > Notificações** e toque em **Liberar notificações**. No iPhone, só funciona no app instalado na Tela de Início.
+
+As chaves ficam na tabela `push_config`, fora do alcance do app e do navegador.
 
 ### Conectar o Spotify
 
@@ -112,7 +121,7 @@ Na Bíblia, **Página e letra** muda a cor da página, a fonte e o tamanho. De i
 Em **Mais > Despertador** (ou no cartão da tela Hoje) ficam os horários de acordar, dormir e outros. Tarefas, lembretes e compromissos com horário também podem tocar em tela cheia.
 
 - O de acordar só desliga depois de 4 contas certas. Recarregar o app não escapa: volta a tocar por até 3 horas. Fechar o app de vez, porém, silencia.
-- Um app web não toca com o app fechado ou a tela bloqueada. O **modo cabeceira** mantém a tela acesa e escura à noite. Deixe também o alarme do próprio celular como reserva.
+- Com o app fechado ou a tela bloqueada, chega só um aviso, sem o toque longo nem as contas. O **modo cabeceira** mantém a tela acesa e escura à noite. Deixe também o alarme do próprio celular como reserva.
 - `src/lib/ring.ts` tem as regras de quando tocar e as contas; `src/lib/sound.ts`, os sons, gerados no aparelho.
 
 ## Comandos
@@ -130,7 +139,11 @@ Em **Mais > Despertador** (ou no cartão da tela Hoje) ficam os horários de aco
 - `src/app/(app)`: telas que exigem login
 - `src/lib/actions`: gravações no servidor
 - `src/lib/assistant`: instruções do Claude, o que ele pode fazer no app e o servidor MCP
-- `src/lib/routine.ts`: horários sugeridos para água, refeições e leitura
+- `src/lib/routine.ts`: horários sugeridos para refeições e leitura
+- `src/lib/water.ts`: meta de água e horários dos copos (35 ml por quilo, para adultos saudáveis)
+- `src/lib/games.ts` e `src/components/games`: Genius, Senha, Luzes e 2048; recordes ficam no aparelho
+- `src/lib/push.ts` e `src/app/api/avisos`: avisos com o app fechado
+- `vercel.json`: roda o app em São Paulo, perto do banco
 - `src/lib/finance.ts`: contas e dicas da tela de gastos
 - `src/data/temas.ts`: palavras-chave da busca na Bíblia e os versículos que abrem cada uma
 - `src/lib/period.ts` e `src/lib/moves.ts`: dia, semana, mês e ano, busca de lançamentos e valores de exemplo
@@ -172,11 +185,10 @@ O texto já vem no projeto. Para gerar de novo, baixe `porbr2018_usfm.zip` em [e
 
 ## Fases
 
-Feito: login e bloqueio, Hoje, Tarefas, Agenda, Ganhos e gastos, Desejos, Bíblia, Rotina, Modo foco, Anotações, Lembretes, Despertador, Notificações com o app aberto, Listas, Onde guardei, fotos, conversa com o Claude, conector MCP e uso sem internet.
+Feito: login e bloqueio, Hoje, Tarefas, Agenda, Ganhos e gastos, Desejos, Bíblia, Rotina, Modo foco, Anotações, Lembretes, Despertador, Notificações, Listas, Onde guardei, fotos, conversa com o Claude, conector MCP e uso sem internet.
 
 Falta:
 
 - WhatsApp e disparo automático dos lembretes
 - Mensagens e áudio
-- Notificações com o app fechado
 - Vilhena

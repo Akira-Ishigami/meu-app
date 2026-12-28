@@ -6,7 +6,7 @@ import { beforeAll, expect, it } from "vitest";
 const A = "00000000-0000-0000-0000-00000000000a";
 const B = "00000000-0000-0000-0000-00000000000b";
 const TABLES = ["tasks", "notes", "reading_plans", "reading_plan_days", "reminders", "reminder_completions", "passkeys", "photos", "expenses", "incomes", "category_limits",
-  "finance_settings", "bills", "bill_payments", "events", "places", "lists", "list_items", "chat_messages", "bible_places", "bible_marks", "wishes", "capture_keys", "notices", "profiles", "songs", "alarms", "notify_settings", "spotify_accounts", "emails", "claude_accounts"];
+  "finance_settings", "bills", "bill_payments", "events", "places", "lists", "list_items", "chat_messages", "bible_places", "bible_marks", "wishes", "capture_keys", "notices", "profiles", "songs", "alarms", "notify_settings", "spotify_accounts", "emails", "claude_accounts", "push_subscriptions"];
 let db: PGlite;
 
 const as = async (user: string) =>
@@ -165,6 +165,39 @@ it("aviso do banco vira gasto uma vez, só com a chave certa", async () => {
   await expect(db.query("select * from capture_notice('chave-a', '', '', 'ignorado', '', 'gasto', '', null, 'outros', 'pix', '2032-02-02')")).rejects.toThrow(/permission denied/);
   await db.exec("update capture_keys set archived_at = now()");
   await expect(send("depois", 1)).rejects.toThrow(/chave inválida/);
+});
+
+it("avisos com o app fechado: só com o segredo, sem repetir e sem misturar pessoas", async () => {
+  await db.exec("reset role; insert into push_config values (true, encode(sha256('segredo-certo'), 'hex'), 'publica', 'privada')");
+  await as(A);
+  expect((await db.query("select push_key() k")).rows).toEqual([{ k: "publica" }]);
+  await expect(db.exec("select * from push_config")).rejects.toThrow(/permission denied/);
+  await expect(db.exec("select push_load('segredo-certo', '2033-03-03')")).rejects.toThrow(/permission denied/);
+  const [p, a] = ["p".repeat(30), "a".repeat(20)];
+  await db.exec(`insert into push_subscriptions (endpoint, p256dh, auth) values ('https://web.push.apple.com/a', '${p}', '${a}');
+    insert into reminders (title, time, frequency, start_date) values ('Aviso A', '08:00', 'diaria', '2033-03-01');
+    insert into tasks (title, due_date, due_time) values ('Tarefa A', '2033-03-03', '09:00'), ('Sem hora', '2033-03-03', null);
+    insert into alarms (title, kind, time, weekdays, once_on, active) values ('Quinta', 'acordar', '06:00', '{4}', null, true), ('Sexta', 'acordar', '06:00', '{5}', null, true),
+      ('Uma vez', 'geral', '07:00', '{}', '2033-03-03', true), ('Desligado', 'geral', '07:00', '{4}', null, false)`);
+  await as(B);
+  await db.exec("insert into reminders (title, time, frequency, start_date) values ('Aviso B', '08:00', 'diaria', '2033-03-01')");
+  expect((await db.query("select * from push_subscriptions")).rows).toHaveLength(0);
+
+  await db.exec("reset role; select set_config('test.uid', '', false); set role anon;");
+  await expect(db.exec("select push_load('errado', '2033-03-03')")).rejects.toThrow(/Chave inválida/);
+  await expect(db.exec("select push_check('segredo-certo')")).rejects.toThrow(/permission denied/);
+  const load = async () => (await db.query<{ d: { people: { user_id: string; devices: object[]; reminders: { title: string; done: boolean }[]; tasks: { title: string }[]; alarms: { title: string }[] }[] } }>("select push_load('segredo-certo', '2033-03-03') d")).rows[0].d.people;
+  const [person, ...others] = await load();
+  expect(others).toHaveLength(0);
+  expect(person).toMatchObject({ user_id: A, tasks: [{ title: "Tarefa A" }], devices: [{ endpoint: "https://web.push.apple.com/a" }] });
+  expect(person.alarms.map((r) => r.title).sort()).toEqual(["Quinta", "Uma vez"]);
+  expect(person.reminders.map((r) => r.title)).toContain("Aviso A");
+  expect(person.reminders.map((r) => r.title)).not.toContain("Aviso B");
+  const claim = async (keys: string) => (await db.query<{ push_claim: string }>(`select push_claim('segredo-certo', '${A}', array[${keys}])`)).rows.map((r) => r.push_claim);
+  expect(await claim("'k1','k2'")).toEqual(["k1", "k2"]);
+  expect(await claim("'k2','k3'")).toEqual(["k3"]);
+  await db.exec("select push_gone('segredo-certo', 'https://web.push.apple.com/a')");
+  expect(await load()).toHaveLength(0);
 });
 
 it("recusa uma segunda conta depois de publicado", async () => {

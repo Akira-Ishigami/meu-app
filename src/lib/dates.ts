@@ -1,19 +1,14 @@
 export const TIME_ZONE = "America/Porto_Velho";
 
+// Criar o formatador é caro no celular, e a hora é lida a cada segundo.
+const clock = new Intl.DateTimeFormat("en-US", {
+  timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
 /** Data (AAAA-MM-DD) e hora (HH:MM) atuais em Porto Velho. */
 export function nowLocal(now = new Date()): { date: string; time: string } {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: TIME_ZONE,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    })
-      .formatToParts(now)
-      .map((p) => [p.type, p.value]),
+    clock.formatToParts(now).map((p) => [p.type, p.value]),
   );
   return {
     date: `${parts.year}-${parts.month}-${parts.day}`,

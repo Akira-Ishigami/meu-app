@@ -58,7 +58,7 @@ export default async function NotificationsPage() {
       <Section title="Neste aparelho">
         <div className="mt-2 rounded-2xl bg-surface p-4">
           <DeviceNotifications tone={s.tone} />
-          <p className="mt-4 text-sm text-soft">Por enquanto os avisos saem com o app aberto, mesmo atrás de outra janela no computador. Com o app fechado no celular, só depois de publicar.</p>
+          <p className="mt-4 text-sm text-soft">Com o app fechado, cada item chama na hora e mais duas vezes. Com o app aberto, ele insiste até você marcar. Celular sem internet não recebe.</p>
         </div>
       </Section>
       <Link href="/despertador" className="mt-4 inline-flex min-h-10 items-center text-sm text-soft hover:text-ink">Ver despertadores</Link>

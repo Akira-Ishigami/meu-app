@@ -3,14 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AREAS, ICONS, type Item } from "@/lib/areas";
+import { Icon } from "./icon";
+import { QuickMenu } from "./quick-menu";
 
-export function Icon({ path, className = "size-5.5" }: { path: string; className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={path} />
-    </svg>
-  );
-}
+export { Icon };
 
 const TABS: Item[] = [
   { href: "/", label: "Hoje", icon: ICONS.hoje },
@@ -31,7 +27,7 @@ export function Nav() {
 
   return (
     <>
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ground pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Principal" className="hide-typing fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ground pb-[env(safe-area-inset-bottom)] md:hidden">
         <span aria-hidden className="absolute top-0 left-0 grid w-1/6 justify-items-center transition-transform duration-300 ease-out motion-reduce:transition-none"
           style={{ transform: `translateX(${TABS.findIndex((t) => t.href === tab) * 100}%)` }}>
           <span className="h-0.75 w-10 rounded-b-full bg-accent" />
@@ -69,12 +65,7 @@ export function Nav() {
         ))}
       </nav>
 
-      {pathname !== "/assistente" && !pathname.startsWith("/anotacoes/") && !pathname.startsWith("/biblia/") && (
-        <Link href="/assistente" aria-label="Claude"
-          className="fixed right-3 bottom-[calc(4.5rem+var(--dock)+var(--alert)+env(safe-area-inset-bottom))] press z-10 grid size-12 place-items-center rounded-full border border-line bg-raised text-ink shadow-lg shadow-black/40 md:hidden">
-          <Icon path={ICONS.assistente} className="size-5" />
-        </Link>
-      )}
+      {pathname !== "/assistente" && !["/anotacoes/", "/biblia/", "/jogos/"].some((p) => pathname.startsWith(p)) && <QuickMenu />}
     </>
   );
 }

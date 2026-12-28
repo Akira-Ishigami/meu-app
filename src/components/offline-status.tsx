@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatTimestamp, nowLocal } from "@/lib/dates";
 import { describe } from "@/lib/offline/describe";
 import { discard, flush, isOffline, onChange, ready, retry, setOffline, useOutbox, whenLocked } from "@/lib/offline/outbox";
-import { savePages } from "@/lib/offline/pages";
+import { saveCurrent, savePages } from "@/lib/offline/pages";
 
 /** Aviso de conexão e fila de envio. Também cuida de enviar e de guardar as telas. */
 export function OfflineStatus({ onLocked }: { onLocked: () => void }) {
@@ -21,12 +21,12 @@ export function OfflineStatus({ onLocked }: { onLocked: () => void }) {
   useEffect(() => {
     let later: ReturnType<typeof setTimeout>;
     // Espera a pessoa terminar de mexer antes de atualizar as cópias.
-    const refreshCopies = (wait: number) => {
+    const refreshCopies = (save: () => Promise<void>, wait: number) => {
       clearTimeout(later);
-      later = setTimeout(() => void savePages(wait > 3000), wait);
+      later = setTimeout(() => void save(), wait);
     };
     whenLocked(onLocked);
-    onChange(() => refreshCopies(6000));
+    onChange(() => refreshCopies(saveCurrent, 6000));
     const sync = () => {
       setOffline(!navigator.onLine);
       if (navigator.onLine) void flush();
@@ -39,7 +39,7 @@ export function OfflineStatus({ onLocked }: { onLocked: () => void }) {
         setOffline(true);
       }
       sync();
-      refreshCopies(3000);
+      refreshCopies(savePages, 15_000);
     });
     addEventListener("online", sync);
     addEventListener("offline", sync);

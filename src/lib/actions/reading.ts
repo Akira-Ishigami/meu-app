@@ -8,7 +8,9 @@ import { ROUTINE } from "@/lib/routine";
 import { requireUser } from "@/lib/supabase/server";
 import { normalizeSearch } from "@/lib/text";
 import type { ActionResult } from "@/lib/types";
+import { isWater } from "@/lib/water";
 import { done, fail, setArchived } from "./shared";
+import { saveWater } from "./water";
 
 const planSchema = z.object({
   plan: z.enum(Object.keys(PLANS) as [PlanKey, ...PlanKey[]]),
@@ -49,6 +51,21 @@ export async function setDayRead(id: string, read: boolean): Promise<ActionResul
 }
 
 /** Cria os lembretes marcados na rotina. Os que já existem com mesmo nome e horário são pulados. */
+/** Liga de uma vez as refeições e a água, nos horários prontos. O que já existe fica como está. */
+export async function startRoutine(): Promise<ActionResult> {
+  const supabase = await requireUser();
+  const { data, error } = await supabase.from("reminders").select("title").is("archived_at", null).eq("frequency", "diaria");
+  if (error) return fail(error);
+  const known = new Set(data.map((r) => normalizeSearch(r.title)));
+  const rows = ROUTINE.filter((r) => !r.reading && !known.has(normalizeSearch(r.title)))
+    .map((r) => ({ title: r.title, time: r.time, frequency: "diaria", start_date: nowLocal().date }));
+  if (rows.length) {
+    const { error: problem } = await supabase.from("reminders").insert(rows);
+    if (problem) return fail(problem);
+  }
+  return data.some((r) => isWater(r.title)) ? done() : saveWater();
+}
+
 export async function saveRoutine(form: FormData): Promise<ActionResult> {
   const supabase = await requireUser();
   const today = nowLocal().date;

@@ -140,7 +140,7 @@ export function Chat({ initial, question, ready }: { initial: ChatMessage[]; que
       </div>
 
       <form
-        className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 border-t border-line bg-ground px-4 py-3 md:bottom-0 md:left-56"
+        className="chat-bar fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 border-t border-line bg-ground px-4 py-3 md:bottom-0 md:left-56"
         onSubmit={(event) => { event.preventDefault(); send(); }}
       >
         <div className="mx-auto max-w-2xl">

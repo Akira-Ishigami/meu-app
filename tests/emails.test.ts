@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { connectorUrl, sealKey } from "@/lib/claude-account";
-import { gmailUrl, sortEmails, urgentEmail, type Email } from "@/lib/emails";
+import { gmailUrl, purchase, sortEmails, urgentEmail, type Email } from "@/lib/emails";
 
 const today = "2026-12-28";
 const mail = (id: string, more: Partial<Email>): Email =>
@@ -32,4 +32,10 @@ it("guarda a chave cifrada, só com o final legível", () => {
   const saved = sealKey("sk-ant-api03-abcdefghijklmnopqrstWXYZ");
   expect(saved.key_end).toBe("WXYZ");
   expect(saved.api_key).not.toContain("sk-ant");
+});
+
+it("separa o valor da compra", () => {
+  expect(purchase("R$ 189,90 em Valorant")).toEqual({ cents: 18990, what: "Valorant" });
+  expect(purchase("Compra de R$ 1.250,00")).toEqual({ cents: 125000, what: "Compra" });
+  expect(purchase("Recibo da Steam")).toEqual({ cents: null, what: "Recibo da Steam" });
 });

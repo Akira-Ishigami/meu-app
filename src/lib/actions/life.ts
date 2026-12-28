@@ -23,6 +23,24 @@ export async function saveIncome(id: string | null, form: FormData) {
   return saveForm("incomes", incomeSchema, id, Object.fromEntries(form));
 }
 
+/** Corrige um lançamento. Se era gasto e devia ser ganho (ou o contrário), ele muda de lado com o mesmo id. */
+export async function saveMove(kind: "ganho" | "gasto", id: string, form: FormData): Promise<ActionResult> {
+  const values = Object.fromEntries(form);
+  const to = values.kind;
+  if (!isId(id) || !["ganho", "gasto"].includes(kind) || (to !== "ganho" && to !== "gasto")) return { error: "Lançamento inválido." };
+  const [table, schema] = to === "gasto" ? ["expenses", expenseSchema] as const : ["incomes", incomeSchema] as const;
+  const data = { ...values, spent_on: values.day, received_on: values.day };
+  if (to !== kind) {
+    const parsed = schema.safeParse(data);
+    if (!parsed.success) return { error: parsed.error.issues[0].message };
+    // Se já tinha mudado de lado antes, a linha existe arquivada e volta.
+    const { error } = await (await requireUser()).from(table).upsert({ ...parsed.data, id, archived_at: null });
+    if (error) return fail(error);
+  }
+  const saved = await saveForm(table, schema, id, data);
+  return saved.error || to === kind ? saved : setArchived(kind === "gasto" ? "expenses" : "incomes", id, true);
+}
+
 export async function saveWish(id: string | null, form: FormData) {
   return saveForm("wishes", wishSchema, id, Object.fromEntries(form));
 }

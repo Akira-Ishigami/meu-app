@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { addDays, formatRelative, nowLocal } from "@/lib/dates";
+import { testPush } from "@/lib/actions/push";
+import { enablePush } from "@/lib/push-client";
 import { notifyPermission, showDevice } from "@/lib/notify";
-import { ALARM_KINDS, alarmRings, LEVELS, momentOf, nextRing, type Alarm, type AlarmKind, type Ring } from "@/lib/ring";
+import { ALARM_START, alarmRings, LEVELS, momentOf, nextRing, type Alarm, type AlarmKind, type Ring } from "@/lib/ring";
 import { WEEKDAYS } from "@/lib/recurrence";
 import { playOnce, TONES, unlockSound, type ToneName } from "@/lib/sound";
 import { hhmm } from "@/lib/dates";
@@ -27,50 +29,41 @@ export function ToneField({ value, label = "Som" }: { value: ToneName; label?: s
   );
 }
 
-const START: Record<AlarmKind, { title: string; time: string; days: number[]; tone: ToneName }> = {
-  acordar: { title: "Acordar", time: "06:00", days: [1, 2, 3, 4, 5], tone: "classico" },
-  dormir: { title: "Dormir", time: "22:30", days: [0, 1, 2, 3, 4, 5, 6], tone: "suave" },
-  geral: { title: "", time: "", days: [], tone: "sino" },
-};
-
-export function AlarmFields({ alarm, kind: first = "acordar" }: { alarm?: Alarm; kind?: AlarmKind }) {
-  const [kind, setKind] = useState<AlarmKind>(alarm?.kind ?? first);
-  const [math, setMath] = useState(alarm?.math ?? kind === "acordar");
-  const start = START[kind];
+export function AlarmFields({ alarm, kind: first = "geral" }: { alarm?: Alarm; kind?: AlarmKind }) {
+  const kind = alarm?.kind ?? first;
+  const start = ALARM_START[kind];
+  const [math, setMath] = useState(alarm?.math ?? start.math);
+  const name = <Field label="Nome"><input name="title" required maxLength={200} placeholder="Remédio, buscar alguém" defaultValue={alarm?.title ?? start.title} /></Field>;
   return (
     <>
-      <Field label="Para quê">
-        <select name="kind" value={kind} onChange={(e) => { const next = e.target.value as AlarmKind; setKind(next); if (!alarm) setMath(next === "acordar"); }}>
-          {Object.entries(ALARM_KINDS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
-      </Field>
-      {/* Trocar o tipo de um novo troca também as sugestões. */}
-      <div key={alarm ? "" : kind} className="grid gap-4">
-        <div className="grid grid-cols-[1fr_auto] gap-4">
-          <Field label="Nome"><input name="title" required maxLength={200} defaultValue={alarm?.title ?? start.title} /></Field>
-          <Field label="Horário"><input type="time" name="time" required defaultValue={alarm ? hhmm(alarm.time) : start.time} /></Field>
+      <input type="hidden" name="kind" value={kind} />
+      {kind === "geral" ? name : <input type="hidden" name="title" value={alarm?.title ?? start.title} />}
+      <Field label="Horário"><input type="time" name="time" required defaultValue={alarm ? hhmm(alarm.time) : start.time} className="font-display text-3xl!" /></Field>
+      <fieldset>
+        <legend className="mb-1.5 text-sm text-soft">Dias (nenhum marcado: toca uma vez só)</legend>
+        <div className="grid grid-cols-7 gap-1">
+          {WEEKDAYS.map((day, i) => (
+            <label key={day} className="grid min-h-11 cursor-pointer place-items-center rounded-lg border border-line text-sm text-soft has-checked:border-accent has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent">
+              <input type="checkbox" name="weekdays" value={i} defaultChecked={(alarm?.weekdays ?? start.weekdays).includes(i)} className="sr-only" />{day}
+            </label>
+          ))}
         </div>
-        <fieldset>
-          <legend className="mb-1.5 text-sm text-soft">Dias (nenhum marcado: toca uma vez só)</legend>
-          <div className="grid grid-cols-7 gap-1">
-            {WEEKDAYS.map((day, i) => (
-              <label key={day} className="grid min-h-11 cursor-pointer place-items-center rounded-lg border border-line text-sm text-soft has-checked:border-accent has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent">
-                <input type="checkbox" name="weekdays" value={i} defaultChecked={(alarm?.weekdays ?? start.days).includes(i)} className="sr-only" />{day}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <ToneField value={alarm?.tone ?? start.tone} />
-      </div>
-      <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" name="math" checked={math} onChange={(e) => setMath(e.target.checked)} className="size-5 shrink-0 accent-accent" />
-        Só desliga depois de 4 contas
-      </label>
-      {math && (
-        <Field label="Contas">
-          <select name="level" defaultValue={alarm?.level ?? "media"}>{Object.entries(LEVELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-        </Field>
-      )}
+      </fieldset>
+      <details>
+        <summary className="flex min-h-11 items-center text-soft">Som e contas para desligar</summary>
+        <div className="mt-2 grid gap-4">
+          <ToneField value={alarm?.tone ?? start.tone} />
+          <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" name="math" checked={math} onChange={(e) => setMath(e.target.checked)} className="size-5 shrink-0 accent-accent" />
+            Só desliga depois de 4 contas
+          </label>
+          {math && (
+            <Field label="Contas">
+              <select name="level" defaultValue={alarm?.level ?? "media"}>{Object.entries(LEVELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+            </Field>
+          )}
+        </div>
+      </details>
     </>
   );
 }
@@ -84,7 +77,7 @@ export function NightMode({ alarms, entries }: { alarms: Alarm[]; entries: Ring[
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="btn btn-accent min-h-12 w-full" onClick={() => { unlockSound(); setOpen(true); }}>Modo cabeceira</button>
+      <button type="button" className="btn min-h-12 w-full border border-line" onClick={() => { unlockSound(); setOpen(true); }}>Modo cabeceira</button>
       {open && <Night alarms={alarms} entries={entries} onClose={() => setOpen(false)} />}
     </>
   );
@@ -140,15 +133,21 @@ const STATUS = {
 export function DeviceNotifications({ tone }: { tone: ToneName }) {
   const [status, setStatus] = useState<keyof typeof STATUS>();
   const [message, setMessage] = useState("");
+  const [closed, setClosed] = useState<boolean>();
   // eslint-disable-next-line react-hooks/set-state-in-effect -- só o navegador sabe a permissão
   useEffect(() => setStatus(notifyPermission()), []);
+  useEffect(() => { if (status === "granted") void enablePush().then(setClosed); }, [status]);
   async function test() {
     playOnce(tone);
+    // Com o envio ligado, o teste passa pelo mesmo caminho dos avisos de verdade.
+    const result = closed ? await testPush().catch(() => ({ error: "Sem resposta do servidor." })) : null;
+    if (result) return setMessage(result.error ?? "Feche o app agora. O aviso chega em até 1 minuto.");
     setMessage((await showDevice("Meu Dia", "É assim que o aviso chega.", "teste")) ? "Enviada. Se não apareceu, veja se o aparelho está no modo Não perturbe." : "Não foi possível mostrar.");
   }
   return (
     <div className="grid justify-items-start gap-3">
       <p className="text-soft">{status ? STATUS[status] : "Verificando..."}</p>
+      {closed !== undefined && <p>{closed ? "Este aparelho recebe os avisos mesmo com o app fechado." : "Com o app fechado, os avisos ainda não chegam neste aparelho. Abra esta tela com internet para tentar de novo."}</p>}
       {status === "default" && <button type="button" className="btn btn-primary" onClick={async () => setStatus(await Notification.requestPermission())}>Liberar notificações</button>}
       {status === "granted" && <button type="button" className="btn border border-line" onClick={test}>Enviar um teste</button>}
       {message && <p role="status" className="text-sm text-soft">{message}</p>}

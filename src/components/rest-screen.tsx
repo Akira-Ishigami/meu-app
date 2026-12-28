@@ -3,11 +3,26 @@
 import { useSyncExternalStore } from "react";
 import { formatMonthName, formatWeekday, nowLocal } from "@/lib/dates";
 
-const subscribe = (update: () => void) => {
-  const timer = setInterval(update, 1000);
-  return () => clearInterval(timer);
+// Um relógio só para todos os componentes, e a conta do fuso só quando o minuto vira.
+const listeners = new Set<() => void>();
+let timer: ReturnType<typeof setInterval> | undefined;
+let [minute, text] = [0, ""];
+const snapshot = () => {
+  const current = Math.floor(Date.now() / 60_000);
+  if (current !== minute) {
+    const { date, time } = nowLocal();
+    [minute, text] = [current, `${date} ${time}`];
+  }
+  return text;
 };
-const snapshot = () => { const { date, time } = nowLocal(); return `${date} ${time}`; };
+const subscribe = (update: () => void) => {
+  listeners.add(update);
+  timer ??= setInterval(() => { if (text !== snapshot()) listeners.forEach((l) => l()); }, 1000);
+  return () => {
+    listeners.delete(update);
+    if (!listeners.size) { clearInterval(timer); timer = undefined; }
+  };
+};
 
 /** Data e hora de Porto Velho, atualizadas a cada minuto. Vazio no servidor, para não divergir do navegador. */
 export function useNow() {

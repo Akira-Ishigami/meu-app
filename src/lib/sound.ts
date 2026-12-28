@@ -73,3 +73,17 @@ export function ringLoud(tone: ToneName): () => void {
     session("auto");
   };
 }
+
+/** Nota curta dos jogos. */
+export function playNote(frequency: number, ms: number) {
+  if (!audio || !soundReady()) return;
+  const [osc, gain, at, end] = [audio.createOscillator(), audio.createGain(), audio.currentTime, audio.currentTime + ms / 1000];
+  osc.type = "triangle";
+  osc.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.3, at);
+  gain.gain.setValueAtTime(0.3, Math.max(at, end - 0.04));
+  gain.gain.linearRampToValueAtTime(0, end);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(at);
+  osc.stop(end);
+}

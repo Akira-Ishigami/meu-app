@@ -7,13 +7,14 @@ import { DateJump } from "@/components/date-jump";
 import { FormSheet } from "@/components/form-sheet";
 import { ColumnsChart, CrossChart } from "@/components/money-chart";
 import { CategorySelect, MethodSelect, MoneyField } from "@/components/money-fields";
+import { MoveRow, MoveText } from "@/components/move-row";
 import { MoneyTabs } from "@/components/money-tabs";
 import { PhotoInput } from "@/components/photo-input";
 import { EyeButton, Secret, SecretText, YearIncome } from "@/components/year-income";
 import { ShrinkHeader } from "@/components/shrink-header";
 import { Empty, Field, Filters, List, Section } from "@/components/ui";
-import { addDays, daysInMonth, formatDayMonth, formatRelative, nowLocal } from "@/lib/dates";
-import { CATEGORIES, CATEGORY_LABEL, dueDate, insights, METHOD_LABEL, monthStart, type Bill, type Category, type Expense, type Income } from "@/lib/finance";
+import { addDays, daysInMonth, formatDayMonth, nowLocal } from "@/lib/dates";
+import { CATEGORIES, CATEGORY_LABEL, dueDate, insights, monthStart, type Bill, type Category } from "@/lib/finance";
 import { loadFinance } from "@/lib/finance-data";
 import { formatMoney } from "@/lib/money";
 import { exampleMoves, exampleTotals, filterMoves, periodTotals, searchMoves, type Move, type MoveFilter } from "@/lib/moves";
@@ -23,29 +24,29 @@ import { act } from "@/lib/offline/act";
 
 export const metadata: Metadata = { title: "Dinheiro" };
 
-function ExpenseFields({ expense, today }: { expense?: Expense; today: string }) {
+function ExpenseFields({ today }: { today: string }) {
   return (
     <>
-      <MoneyField name="amount_cents" label="Valor (R$)" cents={expense?.amount_cents} required />
-      <Field label="Com o que foi"><input name="description" required maxLength={200} defaultValue={expense?.description} /></Field>
+      <MoneyField name="amount_cents" label="Valor (R$)" required />
+      <Field label="Com o que foi"><input name="description" required maxLength={200} /></Field>
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Categoria"><CategorySelect value={expense?.category ?? "mercado"} /></Field>
+        <Field label="Categoria"><CategorySelect value="mercado" /></Field>
         <Field label="Pagamento">
-          <MethodSelect value={expense?.method} />
+          <MethodSelect />
         </Field>
       </div>
-      <Field label="Data"><input type="date" name="spent_on" required defaultValue={expense?.spent_on ?? today} /></Field>
-      <PhotoInput label="Anexar comprovante" photoId={expense?.photo_id} />
+      <Field label="Data"><input type="date" name="spent_on" required defaultValue={today} /></Field>
+      <PhotoInput label="Anexar comprovante" />
     </>
   );
 }
 
-function IncomeFields({ income, today }: { income?: Income; today: string }) {
+function IncomeFields({ today }: { today: string }) {
   return (
     <>
-      <MoneyField name="amount_cents" label="Valor (R$)" cents={income?.amount_cents} required />
-      <Field label="De onde veio"><input name="description" required maxLength={200} placeholder="Salário, venda, serviço" defaultValue={income?.description} /></Field>
-      <Field label="Data"><input type="date" name="received_on" required defaultValue={income?.received_on ?? today} /></Field>
+      <MoneyField name="amount_cents" label="Valor (R$)" required />
+      <Field label="De onde veio"><input name="description" required maxLength={200} placeholder="Salário, venda, serviço" /></Field>
+      <Field label="Data"><input type="date" name="received_on" required defaultValue={today} /></Field>
     </>
   );
 }
@@ -67,7 +68,7 @@ function BudgetSheet({ trigger, triggerClassName, income, limits }: { trigger: s
   return (
     <FormSheet title="Renda e limites do mês" trigger={trigger} triggerClassName={triggerClassName} action={act("saveBudget")}>
       <MoneyField name="income" label="Renda mensal prevista (R$)" cents={income} />
-      <p className="text-sm text-soft">É a previsão, usada até o dinheiro entrar. O que já entrou, lance em Ganho.</p>
+      <p className="text-sm text-soft">É a previsão, usada até o dinheiro entrar. O que já entrou, lance em Ganho. Errou? Troque o valor ou deixe em branco para tirar.</p>
       <p className="text-sm text-soft">Limite por categoria. Deixe em branco para não limitar.</p>
       <div className="grid grid-cols-2 gap-4">
         {CATEGORIES.map((c) => <MoneyField key={c} name={c} label={CATEGORY_LABEL[c]} cents={limits[c]} />)}
@@ -94,18 +95,6 @@ function DayBars({ moves }: { moves: Move[] }) {
         ))}
       </ul>
       {sorted.length > DAY_BARS && <p className="text-sm text-soft">Os outros {sorted.length - DAY_BARS} estão na lista abaixo.</p>}
-    </>
-  );
-}
-
-function MoveText({ move: m, today }: { move: Move; today: string }) {
-  return (
-    <>
-      <span className="min-w-0">
-        <span className="block truncate">{m.description}</span>
-        <span className="block text-sm text-soft">{formatRelative(m.day, today)}, {m.kind === "gasto" ? `${CATEGORY_LABEL[m.category!]}, ${METHOD_LABEL[m.method!]}${m.photo_id ? ", com foto" : ""}` : "Ganho"}</span>
-      </span>
-      <span className="flex shrink-0 items-center gap-2 tabular-nums"><span className={`h-2.5 w-2.5 rounded-sm ${m.kind === "ganho" ? "bg-earned" : "bg-spent"}`} /><span>{m.kind === "ganho" ? "+" : "−"} <Secret>{formatMoney(m.amount_cents)}</Secret></span></span>
     </>
   );
 }
@@ -168,7 +157,6 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/gastos"
   const empty = isEmpty ? (
     <>
       <p className="text-soft">{range.from > today ? "Este período ainda não começou." : "Nada lançado neste período."}</p>
-      <Link href={{ query: { ...query, data: today, exemplo: "1" } }} scroll={false} className="btn mt-3 border border-line">Ver com exemplo</Link>
     </>
   ) : undefined;
   const yearIncome = <YearIncome year={date.slice(0, 4)} points={(otherYear ?? totals).points} href={isYear ? undefined : `?${new URLSearchParams({ ...query, periodo: "ano" })}`} />;
@@ -261,6 +249,12 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/gastos"
               {s.available === null ? <BudgetSheet trigger="Informar renda" triggerClassName="min-h-8 text-left text-accent underline underline-offset-4" income={income} limits={limits} /> : <Secret>{formatMoney(s.available)}</Secret>}
             </dd>
           </div>
+          {income !== null && (
+            <div className="col-span-2 mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
+              <div><dt className="text-sm text-soft">Renda prevista do mês</dt><dd className="text-lg font-medium tabular-nums"><Secret>{formatMoney(income)}</Secret></dd></div>
+              <dd><BudgetSheet trigger="Mudar renda" triggerClassName="btn border border-line" income={income} limits={limits} /></dd>
+            </div>
+          )}
         </dl>
       )}
 
@@ -324,22 +318,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/gastos"
         {list.moves.length ? (
           <List>
             {list.moves.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 py-3">
-                {example ? <div className="flex min-w-0 flex-1 items-center justify-between gap-3"><MoveText move={m} today={today} /></div> : (
-                  <>
-                    <FormSheet
-                      title={m.kind === "ganho" ? "Editar ganho" : "Editar gasto"}
-                      action={m.kind === "ganho" ? act("saveIncome", m.id) : act("saveExpense", m.id)}
-                      triggerClassName="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
-                      trigger={<MoveText move={m} today={today} />}
-                    >
-                      {m.kind === "ganho" ? <IncomeFields income={{ ...m, received_on: m.day }} today={today} />
-                        : <ExpenseFields expense={{ ...m, category: m.category!, method: m.method!, spent_on: m.day }} today={today} />}
-                    </FormSheet>
-                    <ActionButton action={act("archiveItem", m.kind === "ganho" ? "incomes" : "expenses", m.id, true)}>Arquivar</ActionButton>
-                  </>
-                )}
-              </li>
+              example ? <li key={m.id} className="flex items-center justify-between gap-3 py-3"><MoveText move={m} today={today} /></li> : <MoveRow key={m.id} move={m} today={today} />
             ))}
           </List>
         ) : <Empty>{filtering ? "Nada encontrado. Tente outra palavra ou todas as datas." : "Nada lançado neste período."}</Empty>}

@@ -20,9 +20,9 @@ const read = (key: string) => (typeof window === "undefined" ? "" : localStorage
 /** Com o app aberto, lembra na hora marcada e insiste no intervalo escolhido até a pessoa marcar. */
 export function ReminderAlarm({ items, name, settings }: { items: AlarmItem[]; name: string; settings: NotifySettings }) {
   const minutes = settings.every_minutes;
-  // Em Hoje, o cartão Agora já mostra o que está na hora: ali fica só o som.
+  // Em Hoje, o cartão Agora já mostra o que está na hora; no meio de um jogo o cartão taparia as peças. Ali fica só o som.
   const path = usePathname();
-  const onToday = path === "/";
+  const soundOnly = path === "/" || path.startsWith("/jogos/");
   const now = useNow();
   const stamp = now && `${now.date} ${now.time}`;
   const waiting = useOutbox().items;
@@ -108,7 +108,7 @@ export function ReminderAlarm({ items, name, settings }: { items: AlarmItem[]; n
     setMessage({ text: nextPhrase("hoje_nao", name) });
   }
 
-  if ((!show || onToday) && !message) return null;
+  if ((!show || soundOnly) && !message) return null;
   const quiet = "press min-h-11 rounded-xl px-3 text-sm";
   return (
     <div className={`alarm fixed inset-x-3 ${path === "/assistente" ? "top-[calc(0.75rem+env(safe-area-inset-top))]" : "alarm-low bottom-[calc(4.25rem+var(--dock)+env(safe-area-inset-bottom))] md:bottom-[calc(1rem+var(--dock))]"} z-20 mx-auto max-w-lg rounded-2xl border border-accent bg-raised p-4 shadow-xl shadow-black/50 md:left-60`} role="status">

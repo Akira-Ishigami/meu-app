@@ -2,7 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Fotos em base64 passam pelas ações; a Vercel aceita até 4,5 MB por pedido.
-  experimental: { serverActions: { bodySizeLimit: "4.4mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "4.4mb" },
+    // Voltar a uma tela vista há pouco é na hora. Salvar qualquer coisa descarta estas cópias.
+    staleTimes: { dynamic: 45 },
+  },
   turbopack: {
     rules: {
       "*.css": {

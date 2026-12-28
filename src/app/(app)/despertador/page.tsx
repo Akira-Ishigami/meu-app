@@ -3,18 +3,18 @@ import Link from "next/link";
 import { ActionButton, Switch } from "@/components/actions";
 import { AlarmFields, NightMode, TestAlarm } from "@/components/alarm-controls";
 import { FormSheet } from "@/components/form-sheet";
-import { List, PageHeader, Section } from "@/components/ui";
+import { List, PageHeader } from "@/components/ui";
 import { loadAgenda, type Entry } from "@/lib/agenda";
 import { addDays, formatRelative, hhmm, nowLocal } from "@/lib/dates";
-import { act } from "@/lib/offline/act";
 import { loadNotify } from "@/lib/notify";
-import { alarmRings, describeDays, entryRings, isOn, loadAlarms, momentOf, nextRing, ringOf, type AlarmKind } from "@/lib/ring";
+import { act } from "@/lib/offline/act";
+import { ALARM_START, alarmRings, describeDays, entryRings, isOn, loadAlarms, momentOf, nextRing, ringOf, type Alarm } from "@/lib/ring";
 import { requireUser } from "@/lib/supabase/server";
+import { isWater } from "@/lib/water";
 
 export const metadata: Metadata = { title: "Despertador" };
 
 const TABLE = { tarefa: "tasks", lembrete: "reminders", compromisso: "events" } as const;
-const NAME = { tarefa: "Tarefa", lembrete: "Lembrete", compromisso: "Agenda" } as const;
 type Kind = keyof typeof TABLE;
 
 export default async function AlarmPage() {
@@ -26,80 +26,76 @@ export default async function AlarmPage() {
   const entries = entryRings(agenda, settings.tone);
   const next = nextRing([...alarmRings(alarms, dates), ...entries], clock);
 
-  // Cada atividade aparece uma vez, na próxima data em que acontece.
+  // Cada atividade aparece uma vez, na próxima data em que acontece. A água já avisa sozinha.
   const seen = new Set<string>();
   const activities = agenda.filter((e): e is Entry & { kind: Kind; time: string } => {
-    if (!(e.kind in TABLE) || !e.time || e.done || momentOf(e.date, e.time) <= clock || seen.has(e.kind + e.id)) return false;
+    if (!(e.kind in TABLE) || !e.time || e.done || isWater(e.title) || momentOf(e.date, e.time) <= clock || seen.has(e.kind + e.id)) return false;
     seen.add(e.kind + e.id);
     return true;
   });
-  const create = (kind: AlarmKind, label: string, className?: string) => (
-    <FormSheet title="Novo despertador" trigger={label} triggerClassName={className} action={act("saveAlarm", null)}><AlarmFields kind={kind} /></FormSheet>
+
+  const face = (time: string, title: string, days: string, on: boolean) => (
+    <>
+      <span className={`block font-display text-4xl leading-tight font-semibold tabular-nums ${on ? "" : "text-soft"}`}>{time}</span>
+      <span className="block break-words text-soft">{title}, {days.toLowerCase()}</span>
+    </>
   );
+  // Acordar e dormir aparecem sempre, mesmo antes de existirem.
+  const row = (a: Alarm) => (
+    <li key={a.id} className="py-3">
+      <div className="flex items-center gap-4">
+        <FormSheet title="Mudar despertador" action={act("saveAlarm", a.id)} triggerClassName="min-w-0 flex-1 text-left" trigger={face(hhmm(a.time), a.title, describeDays(a, now.date), isOn(a, clock))}>
+          <AlarmFields alarm={a} />
+          <div className="-ml-3 flex"><TestAlarm ring={ringOf(a, now.date)} /><ActionButton action={act("archiveItem", "alarms", a.id, true)}>Excluir</ActionButton></div>
+        </FormSheet>
+        <Switch checked={isOn(a, clock)} label={`Ligar ${a.title}, ${hhmm(a.time)}`} action={act("setAlarmActive", a.id)} />
+      </div>
+    </li>
+  );
+  const preset = (kind: "acordar" | "dormir") => {
+    const existing = alarms.filter((a) => a.kind === kind);
+    if (existing.length) return existing.map(row);
+    const { title, time, weekdays } = ALARM_START[kind];
+    return (
+      <li key={kind} className="flex items-center gap-4 py-3">
+        <FormSheet title="Mudar despertador" action={act("saveAlarm", null)} triggerClassName="min-w-0 flex-1 text-left" trigger={face(time, title, describeDays({ weekdays, once_on: null }, now.date), false)}><AlarmFields kind={kind} /></FormSheet>
+        <Switch checked={false} label={`Ligar ${title}, ${time}`} action={act("startAlarm", kind)} />
+      </li>
+    );
+  };
 
   return (
     <>
-      <PageHeader title="Despertador">{create("geral", "Novo")}</PageHeader>
+      <PageHeader title="Despertador">
+        <FormSheet title="Novo despertador" trigger="Novo" action={act("saveAlarm", null)}><AlarmFields /></FormSheet>
+      </PageHeader>
+      <p className="mb-4 text-soft">{next ? `Próximo: ${next.title}, ${formatRelative(next.date, now.date).toLowerCase()} às ${next.time}` : "Nenhum ligado. Ligue no botão ou toque na hora para mudar."}</p>
+      <List>
+        {preset("acordar")}
+        {preset("dormir")}
+        {alarms.filter((a) => a.kind === "geral").map(row)}
+      </List>
 
-      <div className="rounded-2xl bg-surface p-4">
-        <p className="text-sm text-soft">Próximo a tocar</p>
-        {next ? (
-          <>
-            <p className="font-display text-5xl leading-tight font-semibold text-accent tabular-nums">{next.time}</p>
-            <p className="mb-4 break-words">{next.title}, {formatRelative(next.date, now.date).toLowerCase()}</p>
-          </>
-        ) : <p className="mt-1 mb-4 text-lg">Nenhum ligado</p>}
+      <div className="mt-6 rounded-2xl bg-surface p-4">
         <NightMode alarms={alarms} entries={entries} />
-        <p className="mt-3 text-sm text-soft">O app só toca aberto. À noite, use o modo cabeceira com o celular no carregador e deixe também o alarme do iPhone como reserva.</p>
+        <p className="mt-3 text-sm text-soft">Com o app fechado, chega só um aviso, que não toca no modo silencioso. O despertador inteiro, com som e contas, precisa do app aberto. Para acordar, deixe também o alarme do iPhone.</p>
       </div>
 
-      <Section title="Seus despertadores">
-        {alarms.length > 0 && (
-          <List>
-            {alarms.map((a) => {
-              const on = isOn(a, clock);
-              return (
-                <li key={a.id} className="py-3">
-                  <div className="flex items-center gap-4">
-                    <FormSheet title="Editar despertador" action={act("saveAlarm", a.id)} triggerClassName="min-w-0 flex-1 text-left" trigger={
-                      <>
-                        <span className={`block font-display text-4xl leading-tight font-semibold tabular-nums ${on ? "" : "text-soft"}`}>{hhmm(a.time)}</span>
-                        <span className={`block break-words ${on ? "" : "text-soft"}`}>{a.title}</span>
-                        <span className="block text-sm text-soft">{describeDays(a, now.date)}{a.math && ", 4 contas para desligar"}</span>
-                      </>
-                    }><AlarmFields alarm={a} /></FormSheet>
-                    <Switch checked={on} label={`Ligar ${a.title}, ${hhmm(a.time)}`} action={act("setAlarmActive", a.id)} />
-                  </div>
-                  <div className="-ml-3 flex flex-wrap">
-                    <TestAlarm ring={ringOf(a, now.date)} />
-                    <ActionButton action={act("archiveItem", "alarms", a.id, true)}>Arquivar</ActionButton>
-                  </div>
-                </li>
-              );
-            })}
-          </List>
-        )}
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {!alarms.some((a) => a.kind === "acordar") && create("acordar", "Hora de acordar", "btn border border-line px-2")}
-          {!alarms.some((a) => a.kind === "dormir") && create("dormir", "Hora de dormir", "btn border border-line px-2")}
-        </div>
-      </Section>
-
-      <Section title="Atividades que tocam">
-        <p className="mt-1 mb-3 text-sm text-soft">Ligue para a atividade tocar em tela cheia na hora marcada. Aparece aqui o que tem horário nos próximos 7 dias.</p>
-        {activities.length ? (
-          <List>
+      {activities.length > 0 && (
+        <details className="mt-4 rounded-2xl bg-surface px-4">
+          <summary className="flex min-h-14 items-center">Tocar também nas atividades</summary>
+          <ul className="divide-y divide-line border-t border-line">
             {activities.map((e) => (
               <li key={e.kind + e.id} className="flex items-center gap-4 py-2.5">
                 <span className="w-14 shrink-0 font-display text-lg tabular-nums">{e.time}</span>
-                <span className="min-w-0 flex-1"><span className="block break-words">{e.title}</span><span className="block text-sm text-soft">{NAME[e.kind]}, {formatRelative(e.date, now.date).toLowerCase()}</span></span>
+                <span className="min-w-0 flex-1"><span className="block break-words">{e.title}</span><span className="block text-sm text-soft">{formatRelative(e.date, now.date)}</span></span>
                 <Switch checked={Boolean(e.rings)} label={`Tocar: ${e.title}, ${e.time}`} action={act("setRings", TABLE[e.kind], e.id)} />
               </li>
             ))}
-          </List>
-        ) : <p className="border-y border-line py-6 text-soft">Nenhuma tarefa, lembrete ou compromisso com horário.</p>}
-      </Section>
-      <Link href="/notificacoes" className="mt-4 inline-flex min-h-10 items-center text-sm text-soft hover:text-ink">Personalizar notificações</Link>
+          </ul>
+        </details>
+      )}
+      <Link href="/notificacoes" className="mt-4 inline-flex min-h-11 items-center text-sm text-soft hover:text-ink">Notificações</Link>
     </>
   );
 }

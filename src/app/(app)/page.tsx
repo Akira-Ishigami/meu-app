@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DailyWordButton } from "@/components/daily-word";
 import { EntryRow, toggleAction } from "@/components/entry-row";
 import { FocusDeck, type DeckItem } from "@/components/focus-deck";
+import { NotifyPrompt } from "@/components/notify-prompt";
 import { QuickCapture } from "@/components/quick-capture";
 import { RepeatCard } from "@/components/repeat-card";
 import { isOverdue, NewTask, TaskItem } from "@/components/task-item";
@@ -27,6 +28,7 @@ import { ShrinkHeader } from "@/components/shrink-header";
 import { requireUser, unwrap } from "@/lib/supabase/server";
 import type { Task } from "@/lib/types";
 import { act } from "@/lib/offline/act";
+import { isWater } from "@/lib/water";
 
 const more = "inline-flex min-h-10 items-center text-sm text-soft hover:text-ink";
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
@@ -123,6 +125,7 @@ export default async function TodayPage() {
 
       <FocusDeck items={deck} name={name} finished={total > 0 && doneCount === total} next={next && `${next.title}, às ${hhmm(next.time!)}`} />
       {mood && <CheerLine {...mood} name={name} moment={`${now.date} ${Math.floor(clock / 180)} ${doneCount}`} />}
+      <NotifyPrompt />
       <QuickCapture />
       <Link href="/despertador" className="press mt-6 flex min-h-15 items-center gap-4 rounded-2xl bg-surface px-4 py-3">
         <span className="text-accent"><Icon path={ICONS.despertador} /></span>
@@ -169,7 +172,7 @@ export default async function TodayPage() {
           <List>
             {tasks.map((t) => <TaskItem key={t.id} task={t} now={now} brief />)}
             {repeated.map((title) => (
-              <RepeatCard key={title} title={title} next={next?.id}
+              <RepeatCard key={title} title={title} next={next?.id} href={isWater(title) ? "/agua" : undefined}
                 items={schedule.filter((e) => isRepeated(e) && e.title === title).map((e) => ({ id: e.id, time: e.time!, done: Boolean(e.done), action: toggleAction(e) }))} />
             ))}
             {schedule.filter((e) => !isRepeated(e)).map((e) => <EntryRow key={e.kind + e.id} entry={e} next={e === next} past={Boolean(e.time && e.time < now.time)} brief />)}

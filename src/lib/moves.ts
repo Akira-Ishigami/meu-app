@@ -20,7 +20,7 @@ export type MoveFilter = { from: string | null; to: string | null; text: string;
 export type MoveList = { moves: Move[]; matches: number; earned: number; spent: number };
 export type PeriodTotals = { points: Point[]; earned: number; spent: number; categories: { category: Category; total: number }[] };
 
-export const MOVE_LIMIT = 200;
+export const MOVE_LIMIT = 60;
 
 export async function searchMoves(supabase: SupabaseClient, f: MoveFilter): Promise<MoveList> {
   const rows = (unwrap(await supabase.rpc("search_moves", {

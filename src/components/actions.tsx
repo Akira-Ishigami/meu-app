@@ -69,7 +69,8 @@ export function Switch({ checked, label, action }: { checked: boolean; label: st
   );
 }
 
-export function ActionButton({ children, action, confirm: question }: {
+export function ActionButton({ children, action, confirm: question, className = "btn btn-quiet px-3 text-sm" }: {
+  className?: string;
   children: string;
   action: Act | (() => Promise<ActionResult>);
   confirm?: string;
@@ -82,7 +83,7 @@ export function ActionButton({ children, action, confirm: question }: {
       <button
         type="button"
         disabled={pending || queued}
-        className="btn btn-quiet px-3 text-sm"
+        className={className}
         onClick={() => {
           if (question && !window.confirm(question)) return;
           startTransition(async () => setError((await run(action).catch(() => FAILED)).error));

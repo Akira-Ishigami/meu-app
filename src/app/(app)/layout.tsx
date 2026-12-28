@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { AppLock } from "@/components/app-lock";
 import { MusicPlayer } from "@/components/music";
 import { Nav } from "@/components/nav";
+import { PushSync } from "@/components/push-sync";
 import { Ringer } from "@/components/ringer";
 import { ReminderAlarm } from "@/components/reminder-alarm";
 import { loadAgenda } from "@/lib/agenda";
@@ -41,6 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
         <MusicPlayer />
         <Nav />
+        <PushSync />
         <ReminderAlarm items={wanted(items, settings)} name={name} settings={settings} />
         <Ringer alarms={alarms} entries={entryRings(entries, settings.tone)} name={name} minutes={settings.every_minutes} showTitle={settings.show_title} />
       </div>

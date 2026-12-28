@@ -2,7 +2,7 @@ import type { ActionName } from "./registry";
 import { formOf, noteArgs, type Queued } from "./outbox";
 
 const FORMS: Partial<Record<ActionName, [string, field: string]>> = {
-  saveTask: ["Tarefa", "title"], saveExpense: ["Gasto", "description"], saveIncome: ["Ganho", "description"],
+  saveTask: ["Tarefa", "title"], saveExpense: ["Gasto", "description"], saveIncome: ["Ganho", "description"], saveMove: ["Lançamento", "description"],
   saveWish: ["Desejo", "name"], saveBill: ["Conta", "name"], saveEvent: ["Agenda", "title"], savePlace: ["Guardei", "item"],
   saveList: ["Lista", "name"], saveReminder: ["Lembrete", "title"],
 };
