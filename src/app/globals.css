@@ -1,0 +1,921 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ground: #121312;
+  --color-surface: #1b1c1b;
+  --color-raised: #252725;
+  --color-line: #313431;
+  --color-ink: #eeede8;
+  --color-soft: #a5a79f;
+  --color-accent: #d9c08c;
+  --color-accent-dim: #6f6347;
+  --color-danger: #e58f7b;
+  /* Par validado para daltonismo sobre --color-surface. */
+  --color-earned: #199e70;
+  --color-spent: #d95926;
+  /* Tipos da agenda: variam em cor e em brilho para não se confundirem. */
+  --color-kind-holiday: #e5383f;
+  --color-kind-appointment: #f5cf4a;
+  --color-kind-event: #2f7de0;
+  --color-kind-birthday: #d9a0f5;
+  --color-kind-bill: #2fb573;
+  --color-kind-task: #eeede8;
+  --color-kind-date: #6f726b;
+  --font-sans: var(--font-body), ui-sans-serif, sans-serif;
+  --font-display: var(--font-title), ui-sans-serif, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+    color-scheme: dark;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  /* 16px evita o zoom automático do iOS ao focar um campo. */
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.75rem;
+    font-size: 1rem;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    border: 1px solid var(--color-line);
+    border-radius: 0.5rem;
+  }
+  ::placeholder {
+    color: var(--color-soft);
+  }
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 0.5rem;
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+@utility btn-primary {
+  color: var(--color-ground);
+  background: var(--color-ink);
+  &:hover {
+    background: color-mix(in oklab, var(--color-ink) 88%, var(--color-ground));
+  }
+}
+
+@utility btn-accent {
+  color: var(--color-ground);
+  background: var(--color-accent);
+}
+
+@utility btn-quiet {
+  color: var(--color-soft);
+  &:hover {
+    color: var(--color-ink);
+    background: var(--color-raised);
+  }
+}
+
+/* Tela aberta da cópia guardada: nada aparece antes de conferir o bloqueio. */
+html[data-offline]:not([data-open]) body {
+  visibility: hidden;
+}
+
+dialog.sheet {
+  width: 100%;
+  max-width: 32rem;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 1rem 1rem 0 0;
+}
+dialog.sheet::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+@media (min-width: 48rem) {
+  dialog.sheet {
+    margin: auto;
+    border-radius: 1rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet[open] {
+    animation: sheet-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  dialog.sheet[open]::backdrop,
+  .focus-mode[open] {
+    animation: fade 240ms ease-out;
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(5rem);
+      opacity: 0;
+    }
+  }
+}
+
+.focus-mode {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--color-ink);
+  background: var(--color-ground);
+}
+
+/* No tamanho de celular, sem a barra de rolagem do computador roubando espaço. */
+@media (max-width: 47.99rem) {
+  html,
+  dialog {
+    scrollbar-width: none;
+  }
+}
+
+/* Descanso e topo da tela Hoje: a data é o elemento principal. */
+.rest-screen {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 100dvh;
+  place-content: center;
+  color: var(--color-ink);
+  background: var(--color-ground);
+  font-family: var(--font-display);
+}
+.rest-weekday,
+.rest-month {
+  font-size: clamp(2.5rem, 13vw, 6rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.rest-day {
+  color: var(--color-accent);
+  font-size: clamp(11rem, 58vw, 24rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+}
+.today-weekday {
+  /* "Segunda-feira", o nome mais comprido, cabe em uma linha a partir de 320px. */
+  font-size: clamp(2rem, 12vw, 5.5rem);
+  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.today-day {
+  color: var(--color-accent);
+  font-size: clamp(6rem, 30vw, 9rem);
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+}
+.wash {
+  opacity: 0.26;
+}
+.balance {
+  font-size: clamp(2.75rem, 14vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+/* Versículo aberto por um link: fica destacado. */
+.verse {
+  scroll-margin-top: 6rem;
+  border-radius: 0.5rem;
+}
+.verse[data-linked] {
+  box-shadow: 0 0 0 1px var(--color-accent-dim);
+}
+
+/* Topo que encolhe: só a faixa de baixo dele continua visível depois de rolar. */
+.shrink-header {
+  position: sticky;
+  z-index: 10;
+  top: calc(env(safe-area-inset-top) - var(--travel, 0px));
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  background: var(--color-ground);
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms;
+}
+.shrink-header::before {
+  position: absolute;
+  inset: auto 0 100%;
+  height: env(safe-area-inset-top);
+  background: inherit;
+  content: "";
+}
+.shrink-header[data-stuck="true"] {
+  border-color: var(--color-line);
+}
+.shrink-header :is([data-pin], [data-keep]) {
+  transform-origin: 0 0;
+}
+
+/* Celular deitado: onde o sistema não trava a rotação, esconde a tela e pede para virar.
+   A largura mínima evita confundir com o teclado aberto em pé. */
+@media (orientation: landscape) and (min-width: 35rem) and (max-height: 31rem) and (pointer: coarse) {
+  body > *,
+  dialog,
+  dialog * {
+    visibility: hidden !important;
+  }
+  body::after {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 600;
+    background: var(--color-ground);
+    content: "Vire o celular para usar em pé";
+  }
+}
+.tap-wave {
+  position: fixed;
+  z-index: 50;
+  width: 8rem;
+  height: 8rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Deslizar: a dica aparece atrás do item, do lado de onde ele saiu. */
+.swipe-content {
+  position: relative;
+  touch-action: pan-y;
+}
+.swipe-hints {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.5rem;
+  color: var(--color-soft);
+  font-weight: 500;
+}
+.swipe-hints > span {
+  opacity: 0;
+}
+.swipe-hints[data-side="right"] > :first-child,
+.swipe-hints[data-side="left"] > :last-child {
+  opacity: 1;
+}
+.swipe-hints[data-ready="true"] {
+  color: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .press,
+  .btn {
+    transition: transform 120ms ease-out, background-color 120ms;
+    &:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+  }
+  /* Blocos da tela entram em sequência. Os fixos ficam de fora para não saírem do lugar. */
+  .page-in > :not(.fixed) {
+    animation: rise 420ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+    animation-delay: calc(min(sibling-index() - 1, 8) * 55ms);
+  }
+  .tab-hop {
+    animation: hop 380ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .rest-screen > span {
+    animation: fade 900ms ease-out;
+  }
+  /* Movimento lento, para a imagem não ficar parada no mesmo ponto da tela. */
+  .rest-screen > .rest-drift {
+    animation: fade 900ms ease-out, drift 60s ease-in-out infinite alternate;
+  }
+  .deck-card {
+    animation: deck-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .rise > * {
+    animation: rise 360ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+    animation-delay: calc(min(sibling-index(), 10) * 35ms);
+  }
+  .check-pop {
+    animation: pop 320ms cubic-bezier(0.3, 1.6, 0.5, 1), burst 520ms ease-out;
+  }
+  .month-in {
+    animation: fade 240ms ease-out;
+  }
+  .ring-fill {
+    transition: stroke-dasharray 600ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .draw {
+    stroke-dasharray: 1;
+    animation: draw 900ms ease-out;
+  }
+  .grow-up {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: grow-up 500ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+  }
+  @keyframes deck-in {
+    from { opacity: 0; transform: translateY(0.75rem) scale(0.95); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(0.6rem); }
+  }
+  @keyframes pop {
+    from { transform: scale(0.5); }
+  }
+  @keyframes burst {
+    from { box-shadow: 0 0 0 0 rgb(217 192 140 / 0.6); }
+    to { box-shadow: 0 0 0 1rem rgb(217 192 140 / 0); }
+  }
+  @keyframes hop {
+    from { transform: translateY(0.4rem) scale(0.8); }
+  }
+  @keyframes drift {
+    from { transform: translateY(-3vh); }
+    to { transform: translateY(3vh); }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  .wash {
+    animation: fade 900ms 400ms ease-out backwards;
+  }
+  .grow-side {
+    transform-origin: left;
+    animation: grow-side 700ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+  @keyframes grow-side {
+    from { transform: scaleX(0); }
+  }
+  @keyframes grow-up {
+    from { transform: scaleY(0); }
+  }
+}
+
+/* Caderno: capa, espiral e folha amarela pautada. O texto assenta nas linhas porque tudo é múltiplo de --rule. */
+.book {
+  position: relative;
+  margin-inline: -0.75rem;
+  padding: 0.4rem 0.8rem 0.8rem 0.4rem;
+  background: #4a3426;
+  border-radius: 0.5rem 1rem 1rem 0.5rem;
+  perspective: 90rem;
+}
+.paper {
+  --rule: 2rem;
+  --top: 4rem;
+  --paper: #f8e79a;
+  --paper-ink: #26304a;
+  --paper-soft: #6a5f36;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 16rem);
+  padding: 0 1rem 1rem 3.6rem;
+  color: var(--paper-ink);
+  color-scheme: light;
+  font-family: var(--font-hand), cursive;
+  font-size: 1.35rem;
+  line-height: var(--rule);
+  background:
+    linear-gradient(90deg, transparent 3.1rem, #d8766b 3.1rem, #d8766b calc(3.1rem + 1.5px), transparent calc(3.1rem + 1.5px)),
+    linear-gradient(var(--paper), var(--paper)) 0 0 / 100% calc(var(--top) - 1px) no-repeat,
+    linear-gradient(transparent calc(var(--rule) - 1px), #a9b8b0 calc(var(--rule) - 1px)) 0 var(--top) / 100% var(--rule),
+    var(--paper);
+  border-radius: 0.2rem 0.7rem 0.7rem 0.2rem;
+  /* As folhas de baixo. */
+  box-shadow: 2px 2px 0 #e3d083, 3px 3px 0 #a8965a, 5px 5px 0 #e3d083, 6px 6px 0 #a8965a, 8px 8px 0 #e3d083;
+}
+/* Espiral: um furo e um arame por linha. */
+.paper::before {
+  position: absolute;
+  inset: 0 auto 0 -0.65rem;
+  width: 2.6rem;
+  background-size: 1.7rem var(--rule), 100% var(--rule);
+  background-image:
+    linear-gradient(transparent 0.89rem, #ecece7 0.89rem, #90928d 1.11rem, transparent 1.11rem),
+    radial-gradient(circle at 1.75rem 50%, #2c1f17 0.3rem, transparent 0.33rem);
+  content: "";
+  pointer-events: none;
+}
+/* Desce o texto até a pauta. */
+.on-rule {
+  position: relative;
+  top: 0.3rem;
+}
+.paper :is(input, textarea):not([type="file"]) {
+  min-height: var(--rule);
+  padding: 0;
+  font-size: inherit;
+  line-height: var(--rule);
+  color: var(--paper-ink);
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.paper ::placeholder {
+  color: var(--paper-soft);
+}
+.paper :focus-visible {
+  outline-color: #8a6a10;
+}
+.paper :is(input, textarea):focus-visible {
+  outline: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paper {
+    transform-origin: left;
+    animation: page-turn 520ms cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+  @keyframes page-turn {
+    from { opacity: 0.4; transform: rotateY(-65deg); }
+  }
+}
+
+/* Abertura: as peças são recortes do próprio ícone, empilhados no mesmo quadro. */
+.intro {
+  display: none;
+}
+[data-intro] {
+  overflow: hidden;
+}
+/* O bloqueio sem internet e a palavra do dia abrem por cima de tudo: esperam invisíveis e surgem quando o ícone some. */
+[data-intro] dialog {
+  opacity: 0;
+}
+[data-intro] dialog * {
+  pointer-events: none;
+}
+[data-intro="play"] dialog[open] {
+  animation: intro-fade 420ms 2450ms ease-in both;
+}
+[data-intro] .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.75rem;
+  overflow: hidden;
+  background: #000;
+  user-select: none;
+}
+.intro-stage {
+  position: relative;
+  width: 280px;
+  height: 280px;
+  visibility: hidden;
+}
+.intro-stage > i {
+  position: absolute;
+  inset: 0;
+}
+.intro-piece {
+  background-size: 100% 100%;
+}
+.intro-glow {
+  scale: 2.4;
+  background: radial-gradient(closest-side, #0a3cff66, #0a3cff1f 45%, transparent);
+}
+.intro-flash {
+  scale: 1.9;
+  opacity: 0;
+  background: radial-gradient(closest-side, #fff, #35c8ffcc 18%, #0a5cff55 42%, transparent);
+}
+.intro-stage > .intro-spark {
+  inset: 0 auto auto 0;
+  width: 56px;
+  height: 56px;
+  opacity: 0;
+  background: radial-gradient(closest-side, #fff 12%, #7fe9ff 28%, #1e8bff66 55%, transparent);
+  offset-path: path("M 42 228 C 75 200 95 183 130 162 C 180 137 240 110 253 86 C 262 66 225 60 188 67");
+  offset-rotate: 0deg;
+}
+.intro-shine {
+  border-radius: 21%;
+  opacity: 0;
+  background: linear-gradient(115deg, transparent 42%, #ffffff59 50%, transparent 58%) 130% 0 / 260% 100% no-repeat;
+}
+.intro-inteiro {
+  opacity: 0;
+}
+.intro-name {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: pre;
+  color: #fff;
+}
+.intro-name span {
+  display: inline-block;
+  opacity: 0;
+}
+
+[data-intro="play"] {
+  .intro {
+    animation: intro-out 420ms 2450ms cubic-bezier(0.6, 0, 0.8, 0.4) forwards;
+  }
+  .intro-stage {
+    visibility: visible;
+    animation: intro-hit 300ms 800ms ease-out, intro-leave 420ms 2450ms cubic-bezier(0.6, 0, 0.8, 0.4) forwards;
+  }
+  .intro-glow {
+    animation: intro-fade 1500ms ease-out backwards;
+  }
+  .intro-anel {
+    animation: intro-ring 1300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .intro-esquerda,
+  .intro-codigo,
+  .intro-chute {
+    animation: intro-left 560ms 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .intro-direita,
+  .intro-grafico {
+    animation: intro-right 560ms 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  /* O metal liso some e deixa o símbolo gravado. */
+  .intro-codigo {
+    animation: intro-left 560ms 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards, intro-engrave 220ms 1080ms ease-out forwards;
+  }
+  .intro-chute {
+    animation: intro-left 560ms 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards, intro-engrave 220ms 1220ms ease-out forwards;
+  }
+  .intro-grafico {
+    animation: intro-right 560ms 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards, intro-engrave 220ms 1360ms ease-out forwards;
+  }
+  .intro-traco {
+    animation: intro-slash 420ms 680ms cubic-bezier(0.5, 0, 0.2, 1) backwards;
+  }
+  .intro-spark {
+    animation: intro-spark 560ms 660ms cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  .intro-flash {
+    animation: intro-flash 480ms 800ms ease-out;
+  }
+  .intro-moldura {
+    animation: intro-frame 600ms 1300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .intro-inteiro {
+    animation: intro-fade 350ms 1600ms ease-out both;
+  }
+  .intro-shine {
+    animation: intro-shine 700ms 1650ms ease-in-out;
+  }
+  .intro-name span {
+    animation: intro-letter 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Com a palavra do dia por cima, o fundo fica até o fim: a tela Hoje não aparece no meio da passagem. */
+[data-intro="play"]:has(.word-screen) .intro {
+  animation-name: intro-hold;
+}
+
+/* Quem pede menos movimento no aparelho vê só o ícone surgir e sumir. */
+@media (prefers-reduced-motion: reduce) {
+  [data-intro="play"] .intro {
+    animation: intro-out 300ms 900ms both;
+  }
+  [data-intro="play"] dialog[open] {
+    animation: intro-fade 300ms 900ms both;
+  }
+  [data-intro="play"] .intro :is(i, .intro-stage, span) {
+    animation: none;
+  }
+  [data-intro="play"] .intro :is(.intro-inteiro, .intro-name span) {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes intro-ring {
+  from { opacity: 0; transform: rotate(-200deg) scale(1.5); }
+}
+@keyframes intro-left {
+  from { transform: translate(-130%, 200%) scale(1.3); }
+}
+@keyframes intro-right {
+  from { transform: translate(190%, 100%) scale(1.3); }
+}
+@keyframes intro-engrave {
+  0% { opacity: 1; filter: brightness(1); }
+  35% { opacity: 1; filter: brightness(1.7); }
+  100% { opacity: 0; filter: brightness(1.7); }
+}
+@keyframes intro-slash {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes intro-spark {
+  0% { opacity: 0; offset-distance: 0%; }
+  15%, 75% { opacity: 1; }
+  100% { opacity: 0; offset-distance: 100%; }
+}
+@keyframes intro-flash {
+  0% { opacity: 0; transform: scale(0.4); }
+  25% { opacity: 0.85; }
+  100% { opacity: 0; transform: scale(1.2); }
+}
+@keyframes intro-hit {
+  20% { transform: translate(5px, -4px) scale(1.04); }
+  45% { transform: translate(-4px, 3px) scale(1.02); }
+  70% { transform: translate(2px, -1px); }
+}
+@keyframes intro-frame {
+  from { opacity: 0; transform: scale(1.3); }
+}
+@keyframes intro-shine {
+  0% { opacity: 1; background-position: 130% 0; }
+  100% { opacity: 1; background-position: -30% 0; }
+}
+@keyframes intro-letter {
+  from { opacity: 0; transform: translateY(60%) scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-leave {
+  to { transform: scale(1.7); }
+}
+@keyframes intro-hold {
+  to { opacity: 1; }
+}
+@keyframes intro-out {
+  to { opacity: 0; }
+}
+
+/* Palavra do dia: a cor do amanhecer no alto da tela. */
+.word-screen {
+  outline: none;
+  background: radial-gradient(130% 60% at 50% -12%, #6b4a1f 0%, #33260f 38%, transparent 75%) no-repeat, var(--color-ground);
+}
+.word-title {
+  font-size: clamp(2.75rem, 14vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .word-rise > * {
+    animation: word-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .word-rise > :nth-child(2) { animation-delay: 90ms; }
+  .word-rise > :nth-child(3) { animation-delay: 200ms; }
+  .word-rise > :nth-child(4) { animation-delay: 280ms; }
+  .word-rise > :nth-child(5) { animation-delay: 380ms; }
+  .word-rise > :nth-child(6) { animation-delay: 480ms; }
+  /* Com a abertura na frente, o texto espera ela terminar para subir. */
+  [data-intro] .word-rise > * {
+    animation-play-state: paused;
+  }
+}
+@keyframes word-rise {
+  from { opacity: 0; transform: translateY(1.5rem); }
+}
+
+/* Olho mágico: a pálpebra abre e o valor surge por um círculo que cresce. */
+.eye :is(.eye-open, .eye-shut) {
+  transform-origin: 12px 12px;
+  transition: transform 220ms ease-out, opacity 160ms ease-out;
+}
+.eye[data-open="false"] .eye-open,
+.eye[data-open="true"] .eye-shut {
+  opacity: 0;
+  transform: scaleY(0.1);
+}
+.peep {
+  display: inline-block;
+}
+dl.peep {
+  display: grid;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .peep {
+    animation: peep 520ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+@keyframes peep {
+  from { clip-path: circle(0% at 100% 50%); }
+  to { clip-path: circle(150% at 100% 50%); }
+}
+
+:root {
+  /* Altura do tocador de música, quando aberto. */
+  --dock: 0rem;
+  /* Altura do aviso de lembrete. As telas abrem espaço para ele no fim. */
+  --alert: 0rem;
+}
+:root:has(.alarm-low) {
+  --alert: 9.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .alarm {
+    animation: alarm-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+
+@keyframes alarm-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+/* Despertador e modo cabeceira. Continuam visíveis mesmo com o conteúdo coberto pelo bloqueio. */
+dialog:is(.ring, .night) {
+  /* Entra de uma vez: meio transparente, mistura com a tela de trás. */
+  animation: none !important;
+  visibility: visible;
+  outline: none;
+}
+.ring-clock {
+  font-size: clamp(4.5rem, 25vw, 7.5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.ring {
+  background: radial-gradient(120% 55% at 50% -10%, #5a4420 0%, transparent 75%) no-repeat, var(--color-ground);
+}
+.ring-dormir {
+  background: radial-gradient(120% 55% at 50% -10%, #22304a 0%, transparent 75%) no-repeat, var(--color-ground);
+}
+.night {
+  color: #8a7a5c;
+  background: #000;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ring .ring-clock {
+    animation: ring-beat 1.2s ease-in-out infinite;
+  }
+  .night .rest-drift {
+    animation: drift 60s ease-in-out infinite alternate;
+  }
+}
+@keyframes ring-beat {
+  50% { transform: scale(1.04); }
+}
+
+/* Leitura: a página inteira muda de cor na Bíblia e na palavra do dia. O resto do app continua escuro. */
+:root[data-pagina="amarela"]:has(.reading),
+:root[data-pagina="amarela"] .word-screen,
+.swatch[data-pagina="amarela"] {
+  color-scheme: light;
+  --color-ground: #f7e9b0;
+  --color-surface: #efdc96;
+  --color-raised: #e6d084;
+  --color-line: #cdb76c;
+  --color-ink: #2d2718;
+  --color-soft: #5f5330;
+  --color-accent: #7a4a08;
+  --color-accent-dim: #b08a3c;
+  --color-danger: #9b2c17;
+  --mark: #ffcf3f;
+  --mark-ink: #2d2718;
+}
+:root[data-pagina="creme"]:has(.reading),
+:root[data-pagina="creme"] .word-screen,
+.swatch[data-pagina="creme"] {
+  color-scheme: light;
+  --color-ground: #f7f1e3;
+  --color-surface: #ece3cf;
+  --color-raised: #e1d6bd;
+  --color-line: #cabd9f;
+  --color-ink: #2b2822;
+  --color-soft: #5f584a;
+  --color-accent: #7c4f12;
+  --color-accent-dim: #b39a6c;
+  --color-danger: #9b2c17;
+  --mark: #ffe07a;
+  --mark-ink: #2b2822;
+}
+:root[data-pagina="sepia"]:has(.reading),
+:root[data-pagina="sepia"] .word-screen,
+.swatch[data-pagina="sepia"] {
+  color-scheme: light;
+  --color-ground: #e6d0a9;
+  --color-surface: #dac293;
+  --color-raised: #ceb482;
+  --color-line: #b39766;
+  --color-ink: #35260f;
+  --color-soft: #5c4622;
+  --color-accent: #6d3d08;
+  --color-accent-dim: #9a7440;
+  --color-danger: #8a2412;
+  --mark: #f7bd4a;
+  --mark-ink: #35260f;
+}
+:root[data-pagina="branca"]:has(.reading),
+:root[data-pagina="branca"] .word-screen,
+.swatch[data-pagina="branca"] {
+  color-scheme: light;
+  --color-ground: #ffffff;
+  --color-surface: #f2f2ef;
+  --color-raised: #e7e7e3;
+  --color-line: #cfcfc9;
+  --color-ink: #1a1a18;
+  --color-soft: #5a5b56;
+  --color-accent: #7a5208;
+  --color-accent-dim: #b59a5c;
+  --color-danger: #a32d17;
+  --mark: #ffe27a;
+  --mark-ink: #1a1a18;
+}
+:root[data-pagina="noite"]:has(.reading),
+:root[data-pagina="noite"] .word-screen,
+.swatch[data-pagina="noite"] {
+  color-scheme: dark;
+  --color-ground: #1f1a13;
+  --color-surface: #2a231a;
+  --color-raised: #352c21;
+  --color-line: #4a3f30;
+  --color-ink: #e0cfa8;
+  --color-soft: #ab9b78;
+  --color-accent: #d9b26a;
+  --color-accent-dim: #6f5c38;
+  --color-danger: #e58f7b;
+}
+/* Estas telas têm fundo escuro próprio, mesmo abertas por cima da leitura. */
+dialog:is(.ring, .night),
+.rest-screen,
+.swatch[data-pagina="escura"] {
+  color-scheme: dark;
+  --color-ground: #121312;
+  --color-surface: #1b1c1b;
+  --color-raised: #252725;
+  --color-line: #313431;
+  --color-ink: #eeede8;
+  --color-soft: #a5a79f;
+  --color-accent: #d9c08c;
+  --color-accent-dim: #6f6347;
+  --color-danger: #e58f7b;
+}
+.swatch {
+  color: var(--color-ink);
+  background: var(--color-ground);
+}
+.verse-on {
+  color: var(--mark-ink, var(--color-ground));
+  background: var(--mark, var(--color-accent));
+}
+:root[data-pagina]:not([data-pagina="escura"]) .word-screen {
+  background: radial-gradient(130% 60% at 50% -12%, color-mix(in oklab, var(--color-accent-dim) 55%, transparent), transparent 75%) no-repeat, var(--color-ground);
+}
+/* A hora e a bateria do iPhone são brancas: precisam de uma faixa escura em página clara. */
+:root:is([data-pagina="amarela"], [data-pagina="creme"], [data-pagina="sepia"], [data-pagina="branca"]) :is(body:has(.reading), .word-screen)::before {
+  position: fixed;
+  z-index: 20;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: #121312;
+  content: "";
+}
+/* Letras que já vêm no iPhone. */
+[data-letra="arial"] { --read-font: Arial, Helvetica, sans-serif; }
+[data-letra="verdana"] { --read-font: Verdana, Geneva, sans-serif; }
+[data-letra="georgia"] { --read-font: Georgia, serif; }
+[data-letra="palatino"] { --read-font: Palatino, "Palatino Linotype", "Book Antiqua", serif; }
+[data-letra="times"] { --read-font: "Times New Roman", Times, serif; }
+[data-letra="app"] { --read-font: var(--font-sans); }
+.read-font {
+  font-family: var(--read-font, var(--font-sans));
+}

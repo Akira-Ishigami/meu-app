@@ -1,0 +1,131 @@
+import type { Metadata } from "next";
+import Form from "next/form";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { DailyWordButton } from "@/components/daily-word";
+import { BibleCredit } from "@/components/bible-credit";
+import { BibleShelf } from "@/components/bible-shelf";
+import { BibleThemes } from "@/components/bible-themes";
+import { ReadButton } from "@/components/read-button";
+import { Empty, List, PageHeader } from "@/components/ui";
+import { BOOKS, chapterHref, passageChapters } from "@/lib/bible";
+import { THEMES } from "@/data/temas";
+import { loadBook, parseReference, searchVerses, themeVerses } from "@/lib/bible-text";
+import { nowLocal } from "@/lib/dates";
+import { getReading, type ReadingState } from "@/lib/queries";
+import { requireUser, unwrap } from "@/lib/supabase/server";
+import { act } from "@/lib/offline/act";
+
+export const metadata: Metadata = { title: "Bíblia" };
+
+const LIMIT = 50;
+
+type Place = { book: number; chapter: number };
+
+/** Leitura do dia: o texto, um botão por capítulo e o andamento do plano. */
+function TodayReading({ reading, place }: { reading: ReadingState; place: Place | null }) {
+  const { plan, days, current, late, readCount } = reading;
+  const chapters = current ? passageChapters(current.passages) : [];
+  // Mostra o nome do livro quando a leitura do dia passa por mais de um.
+  const many = new Set(chapters.map((c) => c.book)).size > 1;
+  return (
+    <section className="rounded-3xl bg-accent p-5 text-ground">
+      <h2 className="text-sm font-medium">{current ? `Leitura de hoje, dia ${current.day_number} de ${days.length}` : plan.name}</h2>
+      <p className="mt-1 font-display text-[clamp(1.9rem,10vw,2.6rem)] leading-tight font-semibold tracking-tight break-words">{current?.passages ?? "Plano concluído"}</p>
+      <ul className="mt-4 flex flex-wrap gap-2">
+        {chapters.map(({ book, chapter }) => {
+          const here = place?.book === book && place.chapter === chapter;
+          return (
+            <li key={`${book}-${chapter}`}>
+              <Link href={chapterHref(book, chapter)} aria-label={`Ler ${BOOKS[book - 1][0]} ${chapter}${here ? ", você parou aqui" : ""}`}
+                className={`press grid min-h-12 min-w-14 place-items-center rounded-xl px-3 font-display text-lg font-semibold tabular-nums ${here ? "bg-ground text-ink" : "border border-ground/40"}`}>
+                {many ? `${BOOKS[book - 1][0]} ${chapter}` : chapter}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-ground/20" role="progressbar" aria-label="Progresso do plano" aria-valuenow={readCount} aria-valuemin={0} aria-valuemax={days.length}>
+        <div className="h-full bg-ground" style={{ width: `${(readCount / days.length) * 100}%` }} />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <Link href="/lembretes/leitura" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
+          {readCount} de {days.length} dias{late > 0 && `, ${late} em atraso`}
+        </Link>
+        {current && <ReadButton done={Boolean(current.read_at)} action={act("setDayRead", current.id)} />}
+      </div>
+    </section>
+  );
+}
+
+const VerseLink = ({ book, chapter, verse, text }: { book: number; chapter: number; verse: number; text: string }) => (
+  <li>
+    <Link href={chapterHref(book, chapter, verse)} prefetch={false} className="block py-3">
+      <span className="block text-sm text-accent">{BOOKS[book - 1][0]} {chapter}:{verse}</span>
+      <span className="mt-0.5 block">{text}</span>
+    </Link>
+  </li>
+);
+
+export default async function BiblePage({ searchParams }: PageProps<"/biblia">) {
+  const { q: raw, tema } = await searchParams;
+  const q = typeof raw === "string" ? raw.trim().slice(0, 200) : "";
+  const theme = q ? undefined : THEMES.find((t) => t.slug === tema);
+  const reference = q ? await parseReference(q) : null;
+  if (reference) redirect(chapterHref(reference.book, reference.chapter, reference.verse));
+
+  const supabase = await requireUser();
+  const [placeResult, markResult, reading, results] = await Promise.all([
+    supabase.from("bible_places").select("book, chapter").maybeSingle<Place>(),
+    supabase.from("bible_marks").select("book, chapter, verse").is("archived_at", null).order("updated_at", { ascending: false }).limit(200)
+      .returns<{ book: number; chapter: number; verse: number }[]>(),
+    getReading(nowLocal().date),
+    q ? searchVerses(q, LIMIT) : theme ? themeVerses(theme, LIMIT) : null,
+  ]);
+  const place = unwrap(placeResult);
+  const marks = await Promise.all((unwrap(markResult) ?? []).map(async (m) => ({ ...m, text: (await loadBook(m.book))[m.chapter - 1]?.v[m.verse - 1] ?? "" })));
+
+  const start = place ?? { book: 1, chapter: 1 };
+  const opening = (await loadBook(start.book))[start.chapter - 1]?.v[0] ?? "";
+  const read: Record<number, number[]> = {};
+  for (const day of reading?.days ?? []) {
+    if (day.read_at) for (const { book, chapter } of passageChapters(day.passages)) (read[book] ??= []).push(chapter);
+  }
+
+  return (
+    <>
+      <PageHeader title="Bíblia"><DailyWordButton className="btn btn-quiet border border-line">Palavra do dia</DailyWordButton></PageHeader>
+      <Form action="/biblia" className="mb-3 flex gap-2" role="search">
+        <input key={q} type="search" name="q" defaultValue={q} placeholder="João 3:16 ou uma palavra" aria-label="Buscar na Bíblia" />
+        <button className="btn btn-quiet">Buscar</button>
+      </Form>
+      <BibleThemes current={theme?.slug} />
+
+      {results ? (
+        <section>
+          <h2 className="mb-2 text-soft">
+            {theme ? `${theme.name}: ${results.total.toLocaleString("pt-BR")} versículos${results.total > LIMIT ? `. Mostrando os ${LIMIT} primeiros` : ""}` : results.total === 0 ? `Nenhum versículo com "${q}".` : `${results.total.toLocaleString("pt-BR")} ${results.total === 1 ? "versículo" : "versículos"} com "${q}"${results.total > LIMIT ? `. Mostrando os ${LIMIT} primeiros` : ""}`}
+          </h2>
+          {results.verses.length > 0 && <List>{results.verses.map((v) => <VerseLink key={`${v.book}-${v.chapter}-${v.verse}`} {...v} />)}</List>}
+          <Link href="/biblia" className="btn btn-quiet mt-4 border border-line">Ver os livros</Link>
+        </section>
+      ) : (
+        <>
+          {reading && <TodayReading reading={reading} place={place} />}
+          {!(reading?.current && place && passageChapters(reading.current.passages).some((c) => c.book === place.book && c.chapter === place.chapter)) && (
+            <Link href={place ? chapterHref(place.book, place.chapter) : chapterHref(1, 1)} className={`press block rounded-3xl p-5 ${reading ? "mt-3 bg-surface" : "bg-accent text-ground"}`}>
+              <span className={`block text-sm font-medium ${reading ? "text-soft" : ""}`}>{place ? "Continuar de onde parou" : "Começar a ler"}</span>
+              <span className="mt-1 block font-display text-2xl font-semibold">{BOOKS[start.book - 1][0]} {start.chapter}</span>
+              <span className={`mt-1 line-clamp-2 ${reading ? "text-soft" : ""}`}>{opening}</span>
+            </Link>
+          )}
+          <BibleShelf read={read} place={place} marks={marks.length}>
+            {marks.length ? <List>{marks.map((m) => <VerseLink key={`${m.book}-${m.chapter}-${m.verse}`} {...m} />)}</List>
+              : <Empty>Durante a leitura, toque em um versículo para marcar. Ele aparece aqui.</Empty>}
+          </BibleShelf>
+        </>
+      )}
+      <BibleCredit />
+    </>
+  );
+}

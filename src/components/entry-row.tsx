@@ -1,0 +1,56 @@
+import Link from "next/link";
+import type { Entry } from "@/lib/agenda";
+import { ActionButton, CheckToggle } from "./actions";
+import { entryColor, isRoutine } from "./entry-color";
+import { EventFields } from "./event-form";
+import { FormSheet } from "./form-sheet";
+import { SwipeRow } from "./swipe";
+import { act } from "@/lib/offline/act";
+
+export function toggleAction(e: Entry) {
+  if (e.kind === "tarefa") return act("setTaskDone", e.id);
+  if (e.kind === "leitura") return act("setDayRead", e.id);
+  if (e.kind === "lembrete") return act("setReminderDone", e.id, e.date);
+  return act("setBillPaid", e.id, e.date);
+}
+
+/** Linha da agenda: feriado, compromisso, tarefa, lembrete ou conta. */
+export function EntryRow({ entry: e, next, past, brief }: { entry: Entry; next?: boolean; past?: boolean; brief?: boolean }) {
+  const text = (
+    <>
+      <span className={`block break-words ${e.done ? "text-soft line-through" : ""}`}>{e.title}</span>
+      <span className="block text-sm text-soft">
+        {next ? "A seguir" : past && e.done === false ? "Já passou, sem concluir" : e.note}
+        {e.endTime && `, até ${e.endTime}`}
+      </span>
+    </>
+  );
+  return (
+    <li>
+      <SwipeRow right={e.done === null ? undefined : { label: e.done ? "Reabrir" : "Concluir", action: toggleAction(e), done: !e.done }}>
+      <div className="flex items-center gap-4 bg-ground py-3">
+      <span className={`w-14 shrink-0 font-display tabular-nums ${e.time ? "text-lg" : "text-sm"} ${next ? "text-accent" : past || e.done || !e.time ? "text-soft" : ""}`}>
+        {e.time ?? "No dia"}
+      </span>
+      {!isRoutine(e) && <span aria-hidden className={`w-1 shrink-0 self-stretch rounded-full ${entryColor(e)}`} />}
+      {e.event ? (
+        <>
+          <FormSheet title="Editar compromisso" trigger={text} triggerClassName="min-w-0 flex-1 text-left" action={act("saveEvent", e.id)}>
+            <EventFields event={e.event} date={e.date} />
+          </FormSheet>
+          {!brief && <ActionButton action={act("archiveItem", "events", e.id, true)}
+            confirm={e.event.repeat === "nenhuma" ? undefined : "Arquivar este compromisso em todas as datas?"}>Arquivar</ActionButton>}
+        </>
+      ) : e.done === null ? (
+        <div className={`min-w-0 flex-1 ${e.dayOff ? "text-danger" : ""}`}>{text}</div>
+      ) : (
+        <>
+          {e.href ? <Link href={e.href} className="min-w-0 flex-1">{text}</Link> : <div className="min-w-0 flex-1">{text}</div>}
+          <CheckToggle checked={Boolean(e.done)} label={`${e.kind === "conta" ? "Marcar como paga" : "Concluir"}: ${e.title}`} action={toggleAction(e)} />
+        </>
+      )}
+      </div>
+      </SwipeRow>
+    </li>
+  );
+}
