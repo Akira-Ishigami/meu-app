@@ -166,3 +166,8 @@ it("aviso do banco vira gasto uma vez, só com a chave certa", async () => {
   await db.exec("update capture_keys set archived_at = now()");
   await expect(send("depois", 1)).rejects.toThrow(/chave inválida/);
 });
+
+it("recusa uma segunda conta depois de publicado", async () => {
+  await db.exec("reset role;");
+  await expect(db.exec("insert into auth.users values ('00000000-0000-0000-0000-00000000000c')")).rejects.toThrow(/uma conta só/);
+});
