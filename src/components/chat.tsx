@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ChatEvent } from "@/app/api/assistente/route";
 import { clearChat } from "@/lib/actions/life";
+import { askUrl } from "@/lib/claude-address";
 import { compressPhoto, PHOTO_ERROR } from "@/lib/compress";
 import { PageHeader } from "./ui";
 
@@ -25,12 +26,20 @@ export function Chat({ initial, question, ready }: { initial: ChatMessage[]; que
   const [photo, setPhoto] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [opened, setOpened] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages, busy]);
 
   async function send(value = text) {
     if (busy || (!value.trim() && !photo)) return;
+    if (!ready) {
+      // Sem chave, a pergunta vai para o Claude da pessoa, que lê e grava pelo conector. A cópia cobre os aparelhos que abrem com a caixa vazia.
+      navigator.clipboard?.writeText(askUrl(value).question).catch(() => {});
+      window.open(askUrl(value).url, "_blank", "noopener");
+      setOpened(true);
+      return;
+    }
     const sent = { text: value.trim(), photo };
     const answerId = crypto.randomUUID();
     const patch = (change: (m: ChatMessage) => ChatMessage) => setMessages((list) => list.map((m) => (m.id === answerId ? change(m) : m)));
@@ -99,13 +108,13 @@ export function Chat({ initial, question, ready }: { initial: ChatMessage[]; que
       </PageHeader>
       {!ready && (
         <p className="mb-6 rounded-xl bg-surface p-4">
-          Esta conversa precisa de uma chave da API, paga por uso. Para ligar, ou usar a sua assinatura no app do Claude, abra <Link href="/configuracoes/claude" className="underline underline-offset-4">Conectar o Claude</Link>.
+          Escreva aqui e toque em Abrir no Claude: a pergunta segue para o seu app do Claude, com a sua assinatura. A resposta aparece lá, e o que ele anotar aparece aqui. Se ainda não conectou, abra <Link href="/configuracoes/claude" className="underline underline-offset-4">Conectar o Claude</Link>.
         </p>
       )}
       <div className="grid gap-5 pb-40 md:pb-28" aria-live="polite">
         {!messages.length && (
           <div>
-            <p className="text-soft">Conte o que aconteceu ou o que não pode esquecer, ou mande uma foto. Eu guardo no lugar certo.</p>
+            <p className="text-soft">{ready ? "Conte o que aconteceu ou o que não pode esquecer, ou mande uma foto. Eu guardo no lugar certo." : "Conte o que aconteceu ou o que não pode esquecer."}</p>
             <ul className="mt-4 grid justify-items-start gap-2">
               {IDEAS.map((idea) => (
                 <li key={idea}><button type="button" onClick={() => setText(idea)} className="btn justify-start border border-line py-2 text-left whitespace-normal">{idea}</button></li>
@@ -125,6 +134,7 @@ export function Chat({ initial, question, ready }: { initial: ChatMessage[]; que
             )}
           </div>
         ))}
+        {opened && <p role="status" className="text-soft">Pergunta enviada para o Claude. Se a caixa de lá abrir vazia, é só colar: o texto já está copiado.</p>}
         {error && <p role="alert" className="text-danger">{error}</p>}
         <div ref={end} className="scroll-mb-44" />
       </div>
@@ -142,7 +152,7 @@ export function Chat({ initial, question, ready }: { initial: ChatMessage[]; que
             </div>
           )}
           <div className="flex items-end gap-2">
-            <label className="btn shrink-0 cursor-pointer border border-line px-3 has-focus-visible:outline-2 has-focus-visible:outline-accent">
+            {ready && <label className="btn shrink-0 cursor-pointer border border-line px-3 has-focus-visible:outline-2 has-focus-visible:outline-accent">
               Foto
               <input type="file" accept="image/*" className="sr-only" onChange={async (event) => {
                 const file = event.target.files?.[0];
@@ -150,7 +160,7 @@ export function Chat({ initial, question, ready }: { initial: ChatMessage[]; que
                 if (!file) return;
                 try { setPhoto(await compressPhoto(file)); setError(undefined); } catch { setError(PHOTO_ERROR); }
               }} />
-            </label>
+            </label>}
             <textarea
               rows={1} value={text} onChange={(event) => setText(event.target.value)} maxLength={8000}
               placeholder="Escreva para o Claude" aria-label="Mensagem para o Claude" className="field-sizing-content max-h-40 resize-none"
@@ -159,7 +169,7 @@ export function Chat({ initial, question, ready }: { initial: ChatMessage[]; que
                 if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { event.preventDefault(); send(); }
               }}
             />
-            <button className="btn btn-primary shrink-0" disabled={busy || !ready || (!text.trim() && !photo)}>{busy ? "..." : "Enviar"}</button>
+            <button className="btn btn-primary shrink-0" disabled={busy || (!text.trim() && !photo)}>{busy ? "..." : ready ? "Enviar" : "Abrir no Claude"}</button>
           </div>
         </div>
       </form>
