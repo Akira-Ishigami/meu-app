@@ -45,8 +45,8 @@ export async function POST(request: Request) {
   const { data: auth } = await session.supabase.auth.getSession();
   const token = auth.session?.access_token;
   if (!token) return problem("Sua sessão terminou. Entre de novo.", 401);
-  const { url, key } = supabaseEnv();
-  const supabase = createClient(url, key, { accessToken: async () => token });
+  const { url, key, db } = supabaseEnv();
+  const supabase = createClient(url, key, { db, accessToken: async () => token });
 
   const history = (unwrap(await supabase.from("chat_messages").select("role, content, photo_id, actions")
     .is("archived_at", null).order("created_at", { ascending: false }).limit(HISTORY)) ?? []) as

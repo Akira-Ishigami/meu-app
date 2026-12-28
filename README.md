@@ -17,6 +17,13 @@ Você precisa de Node 20.9 ou mais novo.
 
 Copie `.env.example` para `.env.local` e preencha com a URL e a chave *publishable* do projeto (**Settings > API Keys**). Gere o `LOCK_SECRET` com o comando que está no arquivo. O `.env.local` não vai para o Git.
 
+#### Dividir o projeto com outro sistema
+
+`scripts/banco-dividido.mjs` monta o app no esquema `meu_dia`, sem tocar em `public`, e só libera os dados para a sua conta. Não use a migração `uma_conta` nesse caso: ela bloquearia o cadastro do outro sistema. Depois:
+
+1. No Supabase, em **Integrations > Data API > Settings**, acrescente `meu_dia` em **Exposed schemas**, sem tirar os outros.
+2. Defina `NEXT_PUBLIC_SUPABASE_SCHEMA=meu_dia` e `APP_OWNER_ID` com o id da sua conta.
+
 ### 3. Conversa dentro do app (opcional)
 
 Usa uma chave da API, paga por uso. Para usar a sua assinatura do Claude, pule para o passo 6.

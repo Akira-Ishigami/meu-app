@@ -5,9 +5,10 @@ import { cookieOptions, loginExpired, needsUnlock } from "@/lib/lock";
 import { supabaseEnv } from "./env";
 
 export async function createClient() {
-  const { url, key } = supabaseEnv();
+  const { url, key, db } = supabaseEnv();
   const store = await cookies();
   return createServerClient(url, key, {
+    db,
     cookieOptions,
     cookies: {
       getAll: () => store.getAll(),

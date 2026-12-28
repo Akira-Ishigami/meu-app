@@ -19,8 +19,8 @@ export async function POST(request: Request) {
   if (!text && !amount) return reply("erro", "O aviso chegou sem texto. Confira se as pré-visualizações do app do banco estão ligadas.", 400);
 
   const r = text ? readNotice(text) : readPayment(store, amount);
-  const { url, key: publishable } = supabaseEnv();
-  const { data, error } = await createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } }).rpc("capture_notice", {
+  const { url, key: publishable, db } = supabaseEnv();
+  const { data, error } = await createClient(url, publishable, { db, auth: { persistSession: false, autoRefreshToken: false } }).rpc("capture_notice", {
     p_key: key, p_app: field("app", 100) || (text ? "" : "Carteira"),
     // Aviso ignorado pode ter código de acesso ou assunto pessoal: o texto não é guardado.
     p_raw: r.status === "ignorado" ? "" : text || `${store}, ${amount}`,

@@ -16,8 +16,8 @@ const READ_ONLY = /^(ver_|buscar_|onde_)/;
 /** Um servidor por pedido, sempre com o token de quem chamou: o RLS do banco vale igual. */
 export const mcpHandler = createMcpHandler(({ authInfo }) => {
   const token = authInfo!.token;
-  const { url, key } = supabaseEnv();
-  const supabase = createClient(url, key, { accessToken: async () => token });
+  const { url, key, db } = supabaseEnv();
+  const supabase = createClient(url, key, { db, accessToken: async () => token });
   const now = nowLocal();
   const server = new McpServer({ name: "meu-dia", title: "Meu Dia", version: "1.0.0" }, { instructions: INSTRUCTIONS });
 
