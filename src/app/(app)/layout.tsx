@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppLock lockOn={store.get(LOCK_COOKIE)?.value === "1"} hasPasskey={Boolean(count)} words={words} name={name}>
       <div className="md:pl-56">
-        <main className="mx-auto max-w-2xl px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(9rem+var(--dock)+var(--alert)+env(safe-area-inset-bottom))] md:pt-10 md:pb-[calc(3rem+var(--dock)+var(--alert))]">
+        <main className="mx-auto max-w-2xl has-[.music-wide]:max-w-5xl px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(9rem+var(--dock)+var(--alert)+env(safe-area-inset-bottom))] md:pt-10 md:pb-[calc(3rem+var(--dock)+var(--alert))]">
           {children}
         </main>
         <MusicPlayer />

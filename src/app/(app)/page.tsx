@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DailyWordButton } from "@/components/daily-word";
 import { EntryRow, toggleAction } from "@/components/entry-row";
 import { FocusDeck, type DeckItem } from "@/components/focus-deck";
+import { NewsBell } from "@/components/news-bell";
 import { NotifyPrompt } from "@/components/notify-prompt";
 import { QuickCapture } from "@/components/quick-capture";
 import { RepeatCard } from "@/components/repeat-card";
@@ -116,7 +117,8 @@ export default async function TodayPage() {
   return (
     <>
       <ShrinkHeader className="pb-6">
-        <p data-fade className="text-soft">{greeting(now.time)}{name && `, ${name}`}</p>
+        <div data-keep className="absolute top-0 right-5"><NewsBell /></div>
+        <p data-fade className="pr-14 text-soft">{greeting(now.time)}{name && `, ${name}`}</p>
         <h1 className="mt-1 font-display">
           <span data-pin="21" className="today-weekday block w-fit first-letter:uppercase">{formatWeekday(now.date)}</span>
           <span className="mt-4 flex items-end gap-3">

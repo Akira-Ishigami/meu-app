@@ -89,7 +89,11 @@ O app Atalhos do iPhone manda o texto do aviso do banco para `/api/captura`, e o
 - `src/data/apoio.ts`: frases da tela **Hoje**, separadas por situação (dia andando, tarefa parada, fim do dia, tudo feito), e dos lembretes. O aparelho lembra as que já saíram: uma frase só volta depois de todas as outras da mesma lista.
 - Na hora do lembrete, um aviso aparece em qualquer tela e volta no intervalo escolhido (10 minutos, de início) até ser marcado.
 - Em **Mais > Notificações** ficam o som, o intervalo, o horário de silêncio, os tipos de aviso e as suas próprias frases. Com o app fechado, o aviso chega pelo envio descrito abaixo.
-- **Música** toca a sua conta do Spotify (playlists, curtidas, recentes e busca) e links guardados do Spotify e do YouTube. Ao salvar um link, o servidor pergunta o nome ao Spotify ou ao YouTube.
+- **Música** troca entre Spotify, YouTube, Deezer, Apple Music e Tidal no botão do topo. O Spotify conectado mostra início com capas, playlists, álbuns, curtidas, recentes e busca, e o tocador tem tempo, aleatório e repetir. Os outros tocam links guardados, no tocador de cada serviço: os sites deles não abrem dentro de outro app. Os formatos de link estão em `src/lib/music.ts`.
+- **Vídeo do YouTube** minimiza numa janelinha que pode ser arrastada para qualquer canto e não recomeça ao trocar de tela. Tocar com a tela desligada e sem anúncio só existe no app do YouTube, com Premium.
+- **Rádios** (em Música) toca rádios ao vivo do catálogo aberto Radio Browser. O Radio Garden não permite abrir o globo dentro de outro app. As favoritas ficam no aparelho.
+- **Notícias** junta os sites de Vilhena e região (lista em `src/lib/news.ts`), separa por assunto pelas palavras do título e tira repetidas. O sininho da tela Hoje conta as que chegaram desde a última visita.
+- **Dólar e Bitcoin** (em Dinheiro) mostra preço, gráfico de até 90 dias e um guia para começar. Preços da AwesomeAPI, com Banco Central e CoinGecko de reserva. A lista de onde comprar e as regras de imposto são de dezembro de 2026 e precisam de revisão de tempos em tempos.
 
 ### Avisos com o app fechado
 
@@ -179,7 +183,7 @@ Ao criar uma ação nova, use `act(...)` e registre em `src/lib/offline/registry
 
 ## Abertura e palavra do dia
 
-Ao abrir o app, o ícone se monta e dá lugar à palavra do dia: versículo, explicação, uma ideia prática e os botões para ler na Bíblia, anotar no caderno e começar o dia. Ela também aparece no primeiro uso de cada dia e pode ser reaberta em **Hoje** e em **Bíblia**.
+Ao abrir o app, o ícone se monta e dá lugar à tela Hoje. No primeiro uso de cada dia, a palavra do dia aparece sozinha, uma vez só: versículo, explicação, uma ideia prática e os botões para ler na Bíblia, anotar no caderno e começar o dia. Para rever, toque em Palavra do dia na tela Hoje ou na Bíblia.
 
 - `src/data/palavras.ts`: as 92 passagens, com tema e explicação. As explicações foram escritas pelo Claude; edite ou acrescente à vontade. Depois da última, a lista recomeça.
 - O versículo vem sempre de `src/data/biblia`, e `npm test` confere se todas as passagens existem.

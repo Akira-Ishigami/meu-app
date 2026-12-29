@@ -7,7 +7,7 @@ const url = (piece: string) => `/icons/abertura/${piece}.webp`;
 // Se o desenho demorar a chegar, o app abre direto.
 const START = `(()=>{const root=document.documentElement,box=document.getElementById("abertura");
 if(location.pathname.startsWith("/oauth"))return;
-try{if(sessionStorage.getItem("meu-dia-abertura"))return;sessionStorage.setItem("meu-dia-abertura","1");sessionStorage.setItem("meu-dia-palavra","1")}catch{return}
+try{if(sessionStorage.getItem("meu-dia-abertura"))return;sessionStorage.setItem("meu-dia-abertura","1")}catch{return}
 const end=()=>{delete root.dataset.intro};
 root.dataset.intro="wait";
 const only=e=>{e.preventDefault();e.stopPropagation()};

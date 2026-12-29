@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { embedUrl, parseLink, playRequest, songUrl } from "@/lib/music";
+import { clock, embedUrl, isShortLink, parseLink, playRequest, songUrl } from "@/lib/music";
 import { seal, unseal } from "@/lib/secret-box";
 import { authorizeUrl, needsLogin, redirectUri } from "@/lib/spotify-account";
 
@@ -51,4 +51,29 @@ it("cifra os acessos e percebe alteração", () => {
   expect(unseal("spotify", `${sealed.slice(0, -2)}AA`)).toBeNull();
   process.env.LOCK_SECRET = "y".repeat(40);
   expect(unseal("spotify", sealed)).toBeNull();
+});
+
+it("entende links de Deezer, Apple Music e Tidal, e volta ao mesmo item", () => {
+  const list = "36ea71a8-445e-41a4-82ab-6628c581535d";
+  const cases: [string, string, string, string][] = [
+    ["https://www.deezer.com/br/track/3135556?utm=x", "deezer", "track", "3135556"],
+    ["https://www.deezer.com/playlist/1313621735", "deezer", "playlist", "1313621735"],
+    ["https://music.apple.com/br/album/in-between-dreams/1440857781", "apple", "album", "br.1440857781"],
+    ["https://music.apple.com/br/album/better-together/1440857781?i=1440857786", "apple", "track", "br.1440857786"],
+    ["https://music.apple.com/us/playlist/top/pl.f4d106fed2bd41149aaacabb233eb5eb", "apple", "playlist", "us.pl.f4d106fed2bd41149aaacabb233eb5eb"],
+    ["https://tidal.com/browse/track/77646169?u", "tidal", "track", "77646169"],
+    [`https://listen.tidal.com/playlist/${list}`, "tidal", "playlist", list],
+  ];
+  for (const [link, source, kind, media_id] of cases) {
+    const song = parseLink(link)!;
+    expect(song).toEqual({ source, kind, media_id });
+    expect(parseLink(songUrl(song))).toEqual(song);
+    expect(new URL(embedUrl(song)).hostname).toMatch(/^(widget\.deezer|embed\.music\.apple|embed\.tidal)\.com$/);
+  }
+  for (const bad of ["https://deezer.com.evil.com/track/1", "https://music.apple.com/br/playlist/x/123", "https://tidal.com/browse/artist/1", "https://music.apple.com/br/album/x/1?i=../a"]) expect(parseLink(bad)).toBeNull();
+  expect(isShortLink("https://link.deezer.com/s/30abcDEF")).toBe(true);
+  expect(isShortLink("https://link.deezer.com.evil.com/s/30abc")).toBe(false);
+});
+it("mostra o tempo da música", () => {
+  expect([0, 9_999, 390_000].map(clock)).toEqual(["0:00", "0:09", "6:30"]);
 });

@@ -10,7 +10,8 @@ import { usedRecently } from "@/lib/offline/local-lock";
 import { alarmOnScreen } from "@/lib/overlay";
 import { run } from "@/lib/offline/outbox";
 
-const PENDING = "meu-dia-palavra"; // a abertura do app deixa esta marca (ver intro.tsx)
+/** Aberta e ainda não fechada: se a tela recarregar no meio da leitura, a palavra volta. */
+const READING = "meu-dia-palavra-aberta";
 const SEEN = "meu-dia-palavra-dia";
 const NOTED = "meu-dia-palavra-nota";
 const OPEN = "palavra-do-dia";
@@ -24,7 +25,7 @@ const notedOn = (date: string): string | undefined => {
   }
 };
 
-/** Palavra do dia: aparece depois da abertura do app e no primeiro uso de cada dia. */
+/** Palavra do dia: aparece sozinha uma vez por dia, no primeiro uso. */
 export function DailyWordGate({ words, name, locked }: { words: DailyWord[]; name: string; locked: boolean }) {
   const [word, setWord] = useState<DailyWord>();
   const latest = useRef(words);
@@ -34,12 +35,14 @@ export function DailyWordGate({ words, name, locked }: { words: DailyWord[]; nam
     const show = () => {
       const { date } = nowLocal();
       localStorage.setItem(SEEN, date);
-      setWord(latest.current.find((w) => w.date === date));
+      const today = latest.current.find((w) => w.date === date);
+      if (today) sessionStorage.setItem(READING, date);
+      setWord(today);
     };
     // Aberto da cópia guardada, o app ainda vai pedir o desbloqueio: a palavra vem depois dele.
     const willLock = Boolean(document.documentElement.dataset.offline) && !usedRecently();
     const isNew = () => localStorage.getItem(SEEN) !== nowLocal().date;
-    if (!locked && !willLock && (sessionStorage.getItem(PENDING) || isNew())) show();
+    if (!locked && !willLock && (isNew() || sessionStorage.getItem(READING) === nowLocal().date)) show();
     // No celular o app costuma voltar de onde parou, sem abrir de novo. Não interrompe um formulário aberto.
     const onBack = () => {
       if (document.visibilityState === "visible" && !locked && usedRecently() && isNew() && !alarmOnScreen() && !document.querySelector("dialog.sheet[open]")) show();
@@ -52,7 +55,7 @@ export function DailyWordGate({ words, name, locked }: { words: DailyWord[]; nam
     };
   }, [locked]);
 
-  return word && <WordScreen key={word.date} word={word} name={name} onClose={() => { sessionStorage.removeItem(PENDING); setWord(undefined); }} />;
+  return word && <WordScreen key={word.date} word={word} name={name} onClose={() => { sessionStorage.removeItem(READING); setWord(undefined); }} />;
 }
 
 function WordScreen({ word, name, onClose }: { word: DailyWord; name: string; onClose: () => void }) {

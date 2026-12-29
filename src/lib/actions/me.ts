@@ -1,6 +1,6 @@
 "use server";
 
-import { kindLabel, parseLink, titleUrl } from "@/lib/music";
+import { isShortLink, kindLabel, parseLink, titleUrl } from "@/lib/music";
 import { requireUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { done, fail } from "./shared";
@@ -13,7 +13,7 @@ export async function saveName(form: FormData): Promise<ActionResult> {
   return error ? fail(error) : done();
 }
 
-/** Nome da música ou playlist, perguntado ao Spotify ou ao YouTube. Sem resposta, a pessoa escreve. */
+/** Nome da música ou playlist, perguntado ao serviço dela. Sem resposta, a pessoa escreve. */
 async function askTitle(url: string): Promise<string> {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(4000) });
@@ -24,10 +24,17 @@ async function askTitle(url: string): Promise<string> {
   }
 }
 
+/** Só pergunta ao encurtador do Deezer para onde o link vai; não abre o destino. */
+async function expand(link: string): Promise<string> {
+  if (!isShortLink(link)) return link;
+  const response = await fetch(link.trim(), { redirect: "manual", signal: AbortSignal.timeout(4000) }).catch(() => null);
+  return response?.headers.get("location") ?? "";
+}
+
 export async function saveSong(form: FormData): Promise<ActionResult> {
   const supabase = await requireUser();
-  const song = parseLink(String(form.get("link") ?? ""));
-  if (!song) return { error: "Cole um link do Spotify ou do YouTube: em Compartilhar, toque em Copiar link." };
+  const song = parseLink(await expand(String(form.get("link") ?? "").slice(0, 2000)));
+  if (!song) return { error: "Cole um link do Spotify, YouTube, Deezer, Apple Music ou Tidal: em Compartilhar, toque em Copiar link." };
   const title = String(form.get("title") ?? "").trim().slice(0, 200) || (await askTitle(titleUrl(song))) || kindLabel(song);
   const { error } = await supabase.from("songs").insert({ ...song, title });
   return error ? fail(error) : done();

@@ -8,7 +8,7 @@ const PAGES = "meu-dia-paginas";
 const FILES = "meu-dia-arquivos";
 const LAST = "meu-dia-guardado";
 
-const MAIN = ["/", "/agenda", "/gastos", "/gastos/desejos", "/biblia", "/anotacoes", "/anotacoes/nova", "/tarefas", "/lembretes", "/despertador", "/notificacoes", "/lembretes/leitura", "/listas", "/guardei", "/emails", "/emails?aba=jogos", "/mais", "/agua", "/jogos", "/jogos/genius", "/jogos/senha", "/jogos/luzes", "/jogos/2048"];
+const MAIN = ["/", "/agenda", "/gastos", "/gastos/desejos", "/gastos/cotacoes", "/noticias", "/biblia", "/anotacoes", "/anotacoes/nova", "/tarefas", "/lembretes", "/despertador", "/notificacoes", "/lembretes/leitura", "/listas", "/guardei", "/emails", "/emails?aba=jogos", "/mais", "/agua", "/jogos", "/jogos/genius", "/jogos/senha", "/jogos/luzes", "/jogos/2048"];
 // Ligadas às principais: folhas do caderno, capítulos do dia, outros períodos e meses.
 const LINKED = [/^\/anotacoes\/[0-9a-f-]{36}$/, /^\/biblia\/[a-z0-9-]+\/\d+$/, /^\/gastos\?(?!.*exemplo)/, /^\/agenda\?/];
 const PER_KIND = [20, 6, 4, 2];
