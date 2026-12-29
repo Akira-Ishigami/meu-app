@@ -22,11 +22,9 @@ const RESULT: Record<string, string> = {
   falhou: "A conexão não foi concluída. Confira o código e o endereço de retorno no painel do Spotify e tente de novo.",
 };
 
-const TRIAL = (name: string) => () => `Aqui o ${name} pode liberar só um trecho. A música inteira toca no app dele.`;
 const NOTE: Record<Source, (connected: boolean) => string> = {
   spotify: (connected) => (connected ? "Tocam pela sua conta." : "Sem conectar, o Spotify costuma liberar só um trecho."),
   youtube: () => "Minimize o vídeo para ele tocar num cantinho enquanto você usa o app. Com a tela desligada e sem anúncio, só no app do YouTube com a assinatura Premium.",
-  deezer: TRIAL("Deezer"), apple: TRIAL("Apple Music"), tidal: TRIAL("Tidal"),
 };
 
 export default async function MusicPage({ searchParams }: PageProps<"/musica">) {
@@ -98,13 +96,13 @@ export default async function MusicPage({ searchParams }: PageProps<"/musica">) 
       <PageHeader title="Música">
         <FormSheet title="Guardar um link" trigger="Adicionar" action={act("saveSong")}>
           <Field label="Link da música, álbum, playlist ou vídeo"><input name="link" required inputMode="url" autoCapitalize="off" placeholder="https://" /></Field>
-          <p className="text-sm text-soft">Vale Spotify, YouTube, Deezer, Apple Music e Tidal. Lá, toque em Compartilhar e em Copiar link.</p>
+          <p className="text-sm text-soft">Vale Spotify e YouTube. Lá, toque em Compartilhar e em Copiar link.</p>
           <Field label="Nome (opcional)"><input name="title" maxLength={200} placeholder="Para focar" /></Field>
         </FormSheet>
       </PageHeader>
 
       <SpotifyLogin clientId={clientId} renew={renew && !result} />
-      <MusicHub panels={{ spotify: <>{library}{saved("spotify")}{leave}</>, youtube: saved("youtube"), deezer: saved("deezer"), apple: saved("apple"), tidal: saved("tidal"), radio: <RadioPanel /> }} />
+      <MusicHub panels={{ spotify: <>{library}{saved("spotify")}{leave}</>, youtube: saved("youtube"), radio: <RadioPanel /> }} />
     </>
   );
 }

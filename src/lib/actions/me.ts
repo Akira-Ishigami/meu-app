@@ -1,6 +1,6 @@
 "use server";
 
-import { isShortLink, kindLabel, parseLink, titleUrl } from "@/lib/music";
+import { kindLabel, parseLink, titleUrl } from "@/lib/music";
 import { requireUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { done, fail } from "./shared";
@@ -24,17 +24,10 @@ async function askTitle(url: string): Promise<string> {
   }
 }
 
-/** Só pergunta ao encurtador do Deezer para onde o link vai; não abre o destino. */
-async function expand(link: string): Promise<string> {
-  if (!isShortLink(link)) return link;
-  const response = await fetch(link.trim(), { redirect: "manual", signal: AbortSignal.timeout(4000) }).catch(() => null);
-  return response?.headers.get("location") ?? "";
-}
-
 export async function saveSong(form: FormData): Promise<ActionResult> {
   const supabase = await requireUser();
-  const song = parseLink(await expand(String(form.get("link") ?? "").slice(0, 2000)));
-  if (!song) return { error: "Cole um link do Spotify, YouTube, Deezer, Apple Music ou Tidal: em Compartilhar, toque em Copiar link." };
+  const song = parseLink(String(form.get("link") ?? "").slice(0, 2000));
+  if (!song) return { error: "Cole um link do Spotify ou do YouTube: em Compartilhar, toque em Copiar link." };
   const title = String(form.get("title") ?? "").trim().slice(0, 200) || (await askTitle(titleUrl(song))) || kindLabel(song);
   const { error } = await supabase.from("songs").insert({ ...song, title });
   return error ? fail(error) : done();
