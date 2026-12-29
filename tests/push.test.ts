@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isPushService, pushDue, type PushPerson } from "@/lib/push";
+import { isPushService, pushDue, pushPayload, type PushPerson } from "@/lib/push";
 
 const daily = { frequency: "diaria" as const, weekdays: [], month_day: null, start_date: "2026-12-01", end_date: null, kind: "geral", done: false };
 const person = (change: Partial<PushPerson> = {}): PushPerson => ({
@@ -44,4 +44,9 @@ it("o despertador chama no silêncio: acordar três vezes, dormir uma", () => {
   const keys = (times: string[]) => new Set(times.flatMap((t) => at(t, person({ settings, alarms, reminders: [] }))).map((d) => d.key)).size;
   expect(keys(["05:59", "06:00", "06:01", "06:02", "06:03"])).toBe(3);
   expect(keys(["22:29", "22:30", "22:31", "22:32", "22:33"])).toBe(1);
+});
+it("a leitura abre a Bíblia e o conteúdo segue o formato que o iPhone mostra sozinho", () => {
+  const [push] = at("21:00", person({ reminders: [{ ...daily, id: "l", title: "Leitura bíblica", kind: "leitura_biblica", time: "21:00:00" }] }));
+  expect(push.url).toBe("/biblia");
+  expect(JSON.parse(pushPayload(push, "https://app.exemplo"))).toMatchObject({ web_push: 8030, notification: { title: "Leitura bíblica", navigate: "https://app.exemplo/biblia" } });
 });

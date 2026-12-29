@@ -52,8 +52,8 @@ export function pushDue(p: PushPerson, now: { date: string; time: string }, rand
   const today = p.reminders.filter((r) => occursOn(r, now.date));
   const cups = today.filter((r) => isWater(r.title));
   const items = [
-    ...today.filter((r) => !r.done && (r.kind === "leitura_biblica" ? s.reading : s.reminders)).map((r) => ({ kind: "lembrete", id: r.id, title: r.title, time: hhmm(r.time) })),
-    ...(s.tasks ? p.tasks : []).map((t) => ({ kind: "tarefa", id: t.id, title: t.title, time: hhmm(t.time) })),
+    ...today.filter((r) => !r.done && (r.kind === "leitura_biblica" ? s.reading : s.reminders)).map((r) => ({ kind: "lembrete", id: r.id, title: r.title, time: hhmm(r.time), reading: r.kind === "leitura_biblica" })),
+    ...(s.tasks ? p.tasks : []).map((t) => ({ kind: "tarefa", reading: false, id: t.id, title: t.title, time: hhmm(t.time) })),
   ];
   const own = phraseList(s.phrases);
   return always.concat(dueItems(items, now.time).flatMap((i) => {
@@ -63,8 +63,15 @@ export function pushDue(p: PushPerson, now: { date: string; time: string }, rand
     const water = isWater(i.title);
     const count = water && cups.length > 1 ? `Copo ${cups.filter((c) => c.done).length + 1} de ${cups.length}. ` : "";
     return [{
-      key: `${i.kind}:${i.id}:${now.date}:${i.time}:${round}`, tag: `${i.kind}:${water ? "agua" : i.id}`, url: water ? "/agua" : "/",
+      key: `${i.kind}:${i.id}:${now.date}:${i.time}:${round}`, tag: `${i.kind}:${water ? "agua" : i.id}`, url: water ? "/agua" : i.reading ? "/biblia" : "/",
       title: s.show_title ? i.title : "Meu Dia", body: s.show_title ? count + phrase : "Tem algo na hora.",
     }];
   }));
 }
+
+/**
+ * Conteúdo no formato declarativo (o número 8030 é a marca dele): o iPhone mostra sozinho,
+ * mesmo se o service worker falhar. Os outros navegadores passam por public/sw.js.
+ */
+export const pushPayload = ({ title, body, tag, url }: Push, site: string) =>
+  JSON.stringify({ web_push: 8030, notification: { title, body, tag, lang: "pt-BR", silent: false, navigate: new URL(url, site).href } });

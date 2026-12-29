@@ -6,7 +6,7 @@ import { saveName, saveSong, saveSpotifyClient } from "@/lib/actions/me";
 import { addListItems, archiveItem, buyWish, resetList, saveBill, saveBudget, saveEvent, saveExpense, saveIncome, saveList, saveMove, savePlace, saveWish, setBillPaid, setItemDone, undoBuyWish } from "@/lib/actions/life";
 import { saveWater } from "@/lib/actions/water";
 import { testPush } from "@/lib/actions/push";
-import { archivePlan, createPlan, saveRoutine, setDayRead, startRoutine } from "@/lib/actions/reading";
+import { archivePlan, createPlan, saveReadingTime, saveRoutine, setDayRead, startRoutine } from "@/lib/actions/reading";
 
 /** O que pode ser feito sem internet e enviado depois. Todas podem se repetir sem duplicar nada. */
 export const OFFLINE_ACTIONS = {
@@ -18,7 +18,7 @@ export const OFFLINE_ACTIONS = {
 };
 
 /** Dependem do que está no servidor na hora, então pedem internet. */
-export const ONLINE_ACTIONS = { testPush, saveWater, archivePlan, createPlan, saveRoutine, startRoutine, saveName, saveSong, saveSpotifyClient, saveClaudeKey, saveAlarm, startAlarm, setAlarmActive, saveNotify };
+export const ONLINE_ACTIONS = { testPush, saveWater, archivePlan, createPlan, saveReadingTime, saveRoutine, startRoutine, saveName, saveSong, saveSpotifyClient, saveClaudeKey, saveAlarm, startAlarm, setAlarmActive, saveNotify };
 
 export type Registry = typeof OFFLINE_ACTIONS & typeof ONLINE_ACTIONS;
 export type ActionName = keyof Registry;

@@ -27,6 +27,12 @@ export async function enablePush(): Promise<boolean> {
   }
 }
 
+/** Troca o endereço de aviso deste aparelho por um novo. */
+export async function renewPush(): Promise<boolean> {
+  await disablePush().catch(console.error);
+  return enablePush();
+}
+
 /** Ao sair da conta, este aparelho para de receber. */
 export async function disablePush() {
   localStorage.removeItem(SAVED);

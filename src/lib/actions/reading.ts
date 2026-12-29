@@ -50,7 +50,31 @@ export async function setDayRead(id: string, read: boolean): Promise<ActionResul
   }
 }
 
-/** Cria os lembretes marcados na rotina. Os que já existem com mesmo nome e horário são pulados. */
+/** Hora do lembrete da leitura do dia, escolhida na Bíblia. Fica um só lembrete diário de leitura. */
+export async function saveReadingTime(form: FormData): Promise<ActionResult> {
+  const time = String(form.get("time") ?? "");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "Informe um horário válido." };
+  const supabase = await requireUser();
+  const [plan, old] = await Promise.all([
+    supabase.from("reading_plans").select("id").is("archived_at", null).maybeSingle(),
+    supabase.from("reminders").select("id").is("archived_at", null).eq("kind", "leitura_biblica").eq("frequency", "diaria").order("created_at"),
+  ]);
+  const error = plan.error ?? old.error;
+  if (error) return fail(error);
+  if (!plan.data) return { error: "Escolha um plano de leitura antes." };
+  const values = { time, active: form.has("active"), reading_plan_id: plan.data.id };
+  const [first, ...extra] = old.data!;
+  const { error: problem } = first
+    ? await supabase.from("reminders").update(values).eq("id", first.id)
+    : await supabase.from("reminders").insert({ ...values, title: "Leitura bíblica", kind: "leitura_biblica", frequency: "diaria", start_date: nowLocal().date });
+  if (problem) return fail(problem);
+  if (extra.length) {
+    const { error: left } = await supabase.from("reminders").update({ archived_at: new Date().toISOString() }).in("id", extra.map((r) => r.id));
+    if (left) return fail(left);
+  }
+  return done();
+}
+
 /** Liga de uma vez as refeições e a água, nos horários prontos. O que já existe fica como está. */
 export async function startRoutine(): Promise<ActionResult> {
   const supabase = await requireUser();
@@ -66,6 +90,7 @@ export async function startRoutine(): Promise<ActionResult> {
   return data.some((r) => isWater(r.title)) ? done() : saveWater();
 }
 
+/** Cria os lembretes marcados na rotina. Os que já existem com mesmo nome e horário são pulados. */
 export async function saveRoutine(form: FormData): Promise<ActionResult> {
   const supabase = await requireUser();
   const today = nowLocal().date;

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { addDays, formatRelative, nowLocal } from "@/lib/dates";
 import { testPush } from "@/lib/actions/push";
-import { enablePush } from "@/lib/push-client";
+import { enablePush, renewPush } from "@/lib/push-client";
 import { notifyPermission, showDevice } from "@/lib/notify";
 import { ALARM_START, alarmRings, LEVELS, momentOf, nextRing, type Alarm, type AlarmKind, type Ring } from "@/lib/ring";
 import { WEEKDAYS } from "@/lib/recurrence";
@@ -151,6 +151,22 @@ export function DeviceNotifications({ tone }: { tone: ToneName }) {
       {status === "default" && <button type="button" className="btn btn-primary" onClick={async () => setStatus(await Notification.requestPermission())}>Liberar notificações</button>}
       {status === "granted" && <button type="button" className="btn border border-line" onClick={test}>Enviar um teste</button>}
       {message && <p role="status" className="text-sm text-soft">{message}</p>}
+      {status === "granted" && (
+        <details className="w-full">
+          <summary className="min-h-11 py-2.5">Não chegou no iPhone?</summary>
+          <ol className="grid list-decimal gap-2 pb-3 pl-5 text-soft">
+            <li>Em Ajustes, Notificações, Meu Dia: ligue Permitir Notificações, Tela Bloqueada, Banners e Sons.</li>
+            <li>Na mesma tela, se houver a opção de entrega, escolha Imediata, e não o resumo programado.</li>
+            <li>Em Ajustes, Foco: com Não Perturbe, Dormir ou Trabalho ligado, o aviso fica escondido. Desligue ou adicione o Meu Dia aos apps permitidos.</li>
+          </ol>
+          <button type="button" className="btn border border-line" onClick={async () => {
+            setMessage("Ligando de novo...");
+            const ok = await renewPush();
+            setClosed(ok);
+            setMessage(ok ? "Ligado de novo. Agora envie um teste." : "Não deu para ligar. Confira a internet e tente de novo.");
+          }}>Ligar de novo neste aparelho</button>
+        </details>
+      )}
     </div>
   );
 }

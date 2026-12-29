@@ -6,12 +6,13 @@ import { DailyWordButton } from "@/components/daily-word";
 import { BibleCredit } from "@/components/bible-credit";
 import { BibleShelf } from "@/components/bible-shelf";
 import { BibleThemes } from "@/components/bible-themes";
+import { FormSheet } from "@/components/form-sheet";
 import { ReadButton } from "@/components/read-button";
-import { Empty, List, PageHeader } from "@/components/ui";
+import { Empty, Field, List, PageHeader } from "@/components/ui";
 import { BOOKS, chapterHref, passageChapters } from "@/lib/bible";
 import { THEMES } from "@/data/temas";
 import { loadBook, parseReference, searchVerses, themeVerses } from "@/lib/bible-text";
-import { nowLocal } from "@/lib/dates";
+import { hhmm, nowLocal } from "@/lib/dates";
 import { getReading, type ReadingState } from "@/lib/queries";
 import { requireUser, unwrap } from "@/lib/supabase/server";
 import { act } from "@/lib/offline/act";
@@ -21,9 +22,10 @@ export const metadata: Metadata = { title: "Bíblia" };
 const LIMIT = 50;
 
 type Place = { book: number; chapter: number };
+type Hour = { time: string; active: boolean };
 
 /** Leitura do dia: o texto, um botão por capítulo e o andamento do plano. */
-function TodayReading({ reading, place }: { reading: ReadingState; place: Place | null }) {
+function TodayReading({ reading, place, hour }: { reading: ReadingState; place: Place | null; hour: Hour | null }) {
   const { plan, days, current, late, readCount } = reading;
   const chapters = current ? passageChapters(current.passages) : [];
   // Mostra o nome do livro quando a leitura do dia passa por mais de um.
@@ -54,6 +56,13 @@ function TodayReading({ reading, place }: { reading: ReadingState; place: Place 
         </Link>
         {current && <ReadButton done={Boolean(current.read_at)} action={act("setDayRead", current.id)} />}
       </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 border-t border-ground/20 pt-2">
+        <p>{hour?.active ? <>Hora de ler: <strong className="font-semibold tabular-nums">{hhmm(hour.time)}</strong></> : "Sem hora marcada para ler"}</p>
+        <FormSheet title="Hora de ler" trigger={hour?.active ? "Mudar hora" : "Escolher hora"} triggerClassName="min-h-11 text-sm underline underline-offset-4" action={act("saveReadingTime")}>
+          <Field label="Ler todo dia às"><input type="time" name="time" required defaultValue={hour ? hhmm(hour.time) : "21:00"} /></Field>
+          <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="active" defaultChecked={hour?.active ?? true} className="size-5 accent-accent" />Avisar neste horário</label>
+        </FormSheet>
+      </div>
     </section>
   );
 }
@@ -75,12 +84,13 @@ export default async function BiblePage({ searchParams }: PageProps<"/biblia">) 
   if (reference) redirect(chapterHref(reference.book, reference.chapter, reference.verse));
 
   const supabase = await requireUser();
-  const [placeResult, markResult, reading, results] = await Promise.all([
+  const [placeResult, markResult, reading, results, hourResult] = await Promise.all([
     supabase.from("bible_places").select("book, chapter").maybeSingle<Place>(),
     supabase.from("bible_marks").select("book, chapter, verse").is("archived_at", null).order("updated_at", { ascending: false }).limit(200)
       .returns<{ book: number; chapter: number; verse: number }[]>(),
     getReading(nowLocal().date),
     q ? searchVerses(q, LIMIT) : theme ? themeVerses(theme, LIMIT) : null,
+    supabase.from("reminders").select("time, active").is("archived_at", null).eq("kind", "leitura_biblica").eq("frequency", "diaria").order("created_at").limit(1).maybeSingle<Hour>(),
   ]);
   const place = unwrap(placeResult);
   const marks = await Promise.all((unwrap(markResult) ?? []).map(async (m) => ({ ...m, text: (await loadBook(m.book))[m.chapter - 1]?.v[m.verse - 1] ?? "" })));
@@ -111,7 +121,7 @@ export default async function BiblePage({ searchParams }: PageProps<"/biblia">) 
         </section>
       ) : (
         <>
-          {reading && <TodayReading reading={reading} place={place} />}
+          {reading && <TodayReading reading={reading} place={place} hour={unwrap(hourResult)} />}
           {!(reading?.current && place && passageChapters(reading.current.passages).some((c) => c.book === place.book && c.chapter === place.chapter)) && (
             <Link href={place ? chapterHref(place.book, place.chapter) : chapterHref(1, 1)} className={`press block rounded-3xl p-5 ${reading ? "mt-3 bg-surface" : "bg-accent text-ground"}`}>
               <span className={`block text-sm font-medium ${reading ? "text-soft" : ""}`}>{place ? "Continuar de onde parou" : "Começar a ler"}</span>

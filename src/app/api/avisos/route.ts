@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import webpush, { WebPushError } from "web-push";
 import { nowLocal } from "@/lib/dates";
 import { publicUrl } from "@/lib/public-url";
-import { isPushService, pushDue, type PushPerson } from "@/lib/push";
+import { isPushService, pushDue, pushPayload, type PushPerson } from "@/lib/push";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -31,10 +31,10 @@ export async function POST(request: Request) {
     const { data: claimed, error: problem } = await supabase.rpc("push_claim", { p_secret: secret, p_user: person.user_id, p_keys: due.map((d) => d.key) });
     if (problem) { console.error("[avisos]", problem.code, problem.message); failed++; continue; }
     const fresh = new Set(claimed as string[]);
-    await Promise.all(due.filter((d) => fresh.has(d.key)).flatMap(({ title, body, tag, url: open }) =>
+    await Promise.all(due.filter((d) => fresh.has(d.key)).flatMap((push) =>
       person.devices.filter((d) => isPushService(d.endpoint)).map(async ({ endpoint, p256dh, auth }) => {
         try {
-          await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify({ title, body, tag, url: open }), { vapidDetails, TTL: 900, urgency: "high", timeout: 8000 });
+          await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, pushPayload(push, vapidDetails.subject), { vapidDetails, TTL: 900, urgency: "high", timeout: 8000 });
           sent++;
         } catch (e) {
           failed++;
