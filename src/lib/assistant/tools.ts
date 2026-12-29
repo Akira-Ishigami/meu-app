@@ -8,6 +8,8 @@ import { diffDays, hhmm, nowLocal } from "@/lib/dates";
 import { EMAIL_KINDS, gmailUrl, loadEmails } from "@/lib/emails";
 import { CATEGORIES, CATEGORY_LABEL, insights, METHODS, monthStart } from "@/lib/finance";
 import { loadFinance } from "@/lib/finance-data";
+import { MAX_INSTALLMENTS } from "@/lib/installments";
+import { writeInstallments } from "@/lib/installments-data";
 import { formatMoney } from "@/lib/money";
 import { loadReading, markRead } from "@/lib/reading";
 import { ALARM_KINDS, describeDays, isOn, loadAlarms, momentOf, nextDate } from "@/lib/ring";
@@ -205,14 +207,23 @@ export function assistantTools({ supabase, today, photoId, onAction }: Context) 
     }),
     betaZodTool({
       name: "registrar_gasto",
-      description: "Lança um gasto já feito. Em foto de cupom, use o total pago e a data do cupom, em um único lançamento, salvo pedido diferente.",
+      description: "Lança um gasto já feito. Em foto de cupom, use o total pago e a data do cupom, em um único lançamento, salvo pedido diferente. Compra parcelada: valor total em valor e o número de vezes em parcelas; o app põe uma em cada mês.",
       inputSchema: z.object({
         descricao: z.string().min(1).max(200), valor: reais, categoria: z.enum(CATEGORIES), data: date.optional().describe("Padrão: hoje"),
-        forma: z.enum(METHODS).optional(), anexar_foto: attach,
+        forma: z.enum(METHODS).optional(), parcelas: z.number().int().min(1).max(MAX_INSTALLMENTS).optional().describe("Padrão: 1, à vista"), anexar_foto: attach,
       }),
-      run: async (g) => insert("expenses", {
+      run: async (g) => {
+        const count = g.parcelas ?? 1;
+        if (cents(g.valor) < count) return "O valor é pequeno demais para tantas parcelas.";
+        const saved = await insert("expenses", {
         description: g.descricao, amount_cents: cents(g.valor), category: g.categoria, spent_on: g.data ?? today, method: g.forma ?? "pix", ...photo(g.anexar_foto),
-      }, `Gasto lançado: ${g.descricao}, ${formatMoney(cents(g.valor))}`),
+      }, `Gasto lançado: ${g.descricao}, ${formatMoney(cents(g.valor))}${count > 1 ? ` em ${count} vezes` : ""}`);
+        if (count > 1) {
+          const error = await writeInstallments(supabase, { id: JSON.parse(saved).id, name: g.descricao, total: cents(g.valor), date: g.data ?? today, category: g.categoria, method: g.forma ?? "credito" }, count);
+          if (error) throw new Error("O gasto foi lançado inteiro, mas não foi possível dividir em parcelas.");
+        }
+        return saved;
+      },
     }),
     betaZodTool({
       name: "registrar_ganho",

@@ -71,7 +71,7 @@ export default async function NoticesPage() {
               </li>
             ))}
           </List>
-          <p className="mt-3 text-sm text-soft">Para corrigir valor, nome ou categoria, toque no lançamento em Ganhos e gastos. Na próxima compra na mesma loja, a categoria já vem certa.</p>
+          <p className="mt-3 text-sm text-soft">O banco avisa só o total. Se você parcelou, toque no lançamento em Ganhos e gastos e escolha as parcelas. Para corrigir valor, nome ou categoria, toque no lançamento em Ganhos e gastos. Na próxima compra na mesma loja, a categoria já vem certa.</p>
         </Section>
       )}
 

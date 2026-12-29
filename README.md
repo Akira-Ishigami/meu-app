@@ -82,6 +82,7 @@ O app Atalhos do iPhone manda o texto do aviso do banco para `/api/captura`, e o
 - Por e-mail, SMS ou notificação do banco: `POST` em JSON com `chave` e `texto` (e, se quiser, `titulo` e `app`). De texto comprido, fica só o trecho da compra. O gatilho de notificação existe a partir do iOS 27 e há relatos de falha com apps de banco.
 - Por aproximação: `chave`, `loja` e `valor`, com o gatilho Transação.
 - `src/lib/notices.ts` tem as regras de leitura. Se um aviso do seu banco não for entendido, inclua o texto em `tests/notices.test.ts` e ajuste.
+- O banco avisa só o valor total. Compra parcelada se divide em **Editar > Parcelas**: vira um gasto por mês, com `(3/10)` no fim do nome (`src/lib/installments.ts`).
 - Valor igual a um gasto do mesmo dia ou a uma conta em aberto fica para conferir, para não lançar duas vezes.
 
 ## Mensagens, lembretes e música

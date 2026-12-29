@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ActionButton, CheckToggle } from "@/components/actions";
 import { DateJump } from "@/components/date-jump";
 import { FormSheet } from "@/components/form-sheet";
+import { InstallmentField } from "@/components/installment-fields";
 import { ColumnsChart, CrossChart } from "@/components/money-chart";
 import { CategorySelect, MethodSelect, MoneyField } from "@/components/money-fields";
 import { MoveRow, MoveText } from "@/components/move-row";
@@ -35,6 +36,7 @@ function ExpenseFields({ today }: { today: string }) {
           <MethodSelect />
         </Field>
       </div>
+      <InstallmentField />
       <Field label="Data"><input type="date" name="spent_on" required defaultValue={today} /></Field>
       <PhotoInput label="Anexar comprovante" />
     </>
