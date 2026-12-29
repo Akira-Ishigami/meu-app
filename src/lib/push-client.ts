@@ -1,6 +1,6 @@
 "use client";
 
-import { pushKey, savePush } from "./actions/push";
+import { dropPush, pushKey, savePush } from "./actions/push";
 import { notifyPermission } from "./notify";
 
 const SAVED = "meu-dia-aviso-fechado";
@@ -38,5 +38,8 @@ export async function disablePush() {
   localStorage.removeItem(SAVED);
   if (!("serviceWorker" in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration();
-  await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+  const subscription = await registration?.pushManager?.getSubscription();
+  if (!subscription) return;
+  await dropPush(subscription.endpoint).catch(console.error);
+  await subscription.unsubscribe();
 }

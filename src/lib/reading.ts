@@ -66,7 +66,7 @@ export function withReading(entries: Entry[], reading: ReadingState | null, toda
   const entry: Entry = {
     kind: "leitura", id: day.id, date: today, time: linked?.time ?? null, endTime: null, title: `Ler ${day.passages}`,
     note: `Leitura bíblica, dia ${day.day_number} de ${reading.days.length}${reading.late ? `, ${reading.late} em atraso` : ""}`,
-    done: Boolean(day.read_at), href: passageHref(day.passages), rings: linked?.rings, since: linked?.since,
+    done: Boolean(day.read_at), href: passageHref(day.passages), missed: linked?.missed, rings: linked?.rings, since: linked?.since,
   };
   if (linked) return entries.map((e) => (e === linked ? entry : e));
   const at = entries.findIndex((e) => e.date > today || (e.date === today && e.time));

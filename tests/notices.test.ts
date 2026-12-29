@@ -43,3 +43,14 @@ it("lê o pagamento por aproximação", () => {
   expect(readPayment("PADARIA SOL", "R$ 18,40")).toMatchObject({ status: "lancado", amount_cents: 1840, description: "Padaria Sol", category: "alimentacao", method: "credito" });
   expect(readPayment("X", "")).toMatchObject({ status: "ignorado" });
 });
+
+it("lê e-mail comprido só no trecho da compra", () => {
+  const footer = "\n\nSe a compra não foi realizada por você, ela pode ser cancelada pelo app. Nunca informe seu código de segurança ou token. Aproveite nossas ofertas e o desconto na fatura.".repeat(4);
+  const mail = "Olá,\n\nVeja os detalhes da sua compra aprovada no cartão de crédito.\n\nValor: R$ 45,90\nEstabelecimento: MERCADO SILVA\nData: 29/12/2026" + "\n".repeat(120) + footer;
+  expect(readNotice(mail)).toMatchObject({ status: "lancado", kind: "gasto", amount_cents: 4590, description: "Mercado Silva", category: "mercado", method: "credito" });
+  expect(readNotice("Sua compra não foi aprovada.\nValor: R$ 45,90\n" + "\n".repeat(120) + footer).status).toBe("ignorado");
+});
+it("o conselho de segurança não vira compra negada, mas a compra negada continua fora", () => {
+  expect(readNotice("Compra aprovada de R$ 20,00 em PADARIA SOL. Se você não reconhece, cancele o cartão. Nunca informe seu token.")).toMatchObject({ status: "lancado", amount_cents: 2000, description: "Padaria Sol" });
+  expect(readNotice("Compra não aprovada de R$ 20,00 em PADARIA SOL. Se não foi você, avise.").status).toBe("ignorado");
+});

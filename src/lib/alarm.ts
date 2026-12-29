@@ -5,7 +5,8 @@ export type AlarmItem = { key: string; title: string; time: string; kind: Entry[
 
 /** O que tem hora marcada e ainda não foi feito. */
 export const alarmItems = (entries: Entry[], today: string): AlarmItem[] =>
-  entries.filter((e) => e.date === today && e.time && e.done === false && (e.kind === "lembrete" || e.kind === "tarefa" || e.kind === "leitura"))
+  // Respondido o copo das 11h, o das 9h não volta a ser cobrado.
+  entries.filter((e) => e.date === today && e.time && e.done === false && !e.missed && !entries.some((o) => o.title === e.title && o.date === e.date && o.time! > e.time! && (o.done || o.missed)) && (e.kind === "lembrete" || e.kind === "tarefa" || e.kind === "leitura"))
     .map((e) => ({ key: `${e.kind}${e.id}${e.date}`, title: e.title, time: e.time!, kind: e.kind, id: e.id, date: e.date, rings: e.rings }));
 
 /** O que já chegou na hora. Do que se repete no dia (beber água), só o mais recente. */

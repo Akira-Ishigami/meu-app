@@ -27,6 +27,7 @@ export function describe(q: Queued): string {
   if (q.name === "saveNote") return `Folha: ${noteArgs(q)[1].title || noteArgs(q)[1].content.slice(0, 40)}`;
   if (q.name === "quickCapture") return `Tarefa: ${q.args[0]}`;
   if (q.name === "addListItems") return `Itens de lista: ${q.args[1]}`;
+  if (q.name === "answerEntry") return q.args[3] === "esqueci" ? "Marcado como esquecido" : q.args[3] ? "Não vou fazer" : "Resposta desfeita";
   const toggle = TOGGLES[q.name];
   if (toggle) return toggle[q.args.findLast((a) => typeof a === "boolean") ? 0 : 1];
   return OTHERS[q.name] ?? "Alteração";

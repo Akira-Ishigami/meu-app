@@ -45,7 +45,7 @@ export const alarmRings = (alarms: Alarm[], dates: string[]): Ring[] =>
 
 /** Tarefas, lembretes e compromissos marcados para tocar e ainda não feitos. */
 export const entryRings = (entries: Entry[], tone: ToneName): Ring[] =>
-  entries.filter((e) => e.rings && e.time && !e.done).map((e) => ({
+  entries.filter((e) => e.rings && e.time && !e.done && !e.missed).map((e) => ({
     key: `${e.kind}${e.id}@${e.date}T${e.time}`, title: e.title, date: e.date, time: e.time!, kind: "atividade" as const,
     math: false, level: "media" as const, tone, since: e.since ?? "", entry: { kind: e.kind, id: e.id, date: e.date },
   }));
@@ -89,6 +89,13 @@ export function question(level: Level, random = Math.random): { text: string; an
   }
   const [a, b] = level === "facil" ? [between(11, 19), between(3, 9)] : [between(26, 89), between(17, 39)];
   return random() < 0.5 ? { text: `${a} + ${b}`, answer: a + b } : { text: `${Math.max(a, b)} - ${Math.min(a, b)}`, answer: Math.abs(a - b) };
+}
+
+/** Tempo entre dormir e acordar, também quando passa da meia-noite: "8h10". */
+export function sleepLength(from: string, to: string): string {
+  const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const total = (minutes(to) - minutes(from) + 1440) % 1440;
+  return `${Math.floor(total / 60)}h${total % 60 ? String(total % 60).padStart(2, "0") : ""}`;
 }
 
 export const loadAlarms = async (supabase: SupabaseClient): Promise<Alarm[]> =>

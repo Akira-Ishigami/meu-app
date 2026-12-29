@@ -1,19 +1,25 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { DeviceNotifications, ToneField } from "@/components/alarm-controls";
+import { OfflineCalendar } from "@/components/offline-calendar";
 import { FormSheet } from "@/components/form-sheet";
 import { Field, List, PageHeader, Section } from "@/components/ui";
+import { formatTimestamp } from "@/lib/dates";
 import { act } from "@/lib/offline/act";
 import { loadNotify, phraseList } from "@/lib/notify";
 import { TONES } from "@/lib/sound";
-import { requireUser } from "@/lib/supabase/server";
+import { requireUser, unwrap } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Notificações" };
 
 const check = "flex min-h-11 items-center gap-3";
 
 export default async function NotificationsPage() {
-  const s = await loadNotify(await requireUser());
+  const supabase = await requireUser();
+  const host = (await headers()).get("host") ?? "";
+  const [s, keys] = await Promise.all([loadNotify(supabase), supabase.from("calendar_keys").select("last_used_at").is("archived_at", null).returns<{ last_used_at: string | null }[]>()]);
+  const calendar = unwrap(keys)?.[0];
   const kinds = [s.reminders && "lembretes", s.tasks && "tarefas", s.reading && "leitura bíblica"].filter(Boolean).join(", ");
   const phrases = phraseList(s.phrases);
   const rows: [string, string][] = [
@@ -58,7 +64,15 @@ export default async function NotificationsPage() {
       <Section title="Neste aparelho">
         <div className="mt-2 rounded-2xl bg-surface p-4">
           <DeviceNotifications tone={s.tone} />
-          <p className="mt-4 text-sm text-soft">Com o app fechado, cada item chama na hora e mais duas vezes. Com o app aberto, ele insiste até você marcar. Celular sem internet não recebe.</p>
+          <p className="mt-4 text-sm text-soft">Com o app fechado, cada item chama na hora e mais duas vezes. Com o app aberto, ele insiste até você marcar. Sem internet, o aviso espera até 4 horas e chega quando a conexão voltar.</p>
+        </div>
+      </Section>
+      <Section title="Avisos sem internet">
+        <div className="mt-2 grid gap-3 rounded-2xl bg-surface p-4">
+          <p>O app Calendário do iPhone guarda seus horários e avisa na hora, mesmo sem conexão.</p>
+          {calendar && <p className="text-soft">{calendar.last_used_at ? `Ligado. O iPhone buscou os horários em ${formatTimestamp(calendar.last_used_at)}.` : "Endereço criado. O iPhone ainda não buscou os horários."}</p>}
+          <OfflineCalendar host={host} active={Boolean(calendar)} />
+          <p className="text-sm text-soft">Vão lembretes, tarefas com horário, compromissos e despertadores. Com internet, você pode receber os dois avisos. O que mudar no app chega quando o Calendário atualizar, o que pode levar algumas horas.</p>
         </div>
       </Section>
       <Link href="/despertador" className="mt-4 inline-flex min-h-10 items-center text-sm text-soft hover:text-ink">Ver despertadores</Link>

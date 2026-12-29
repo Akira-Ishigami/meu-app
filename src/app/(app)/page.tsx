@@ -7,7 +7,8 @@ import { QuickCapture } from "@/components/quick-capture";
 import { RepeatCard } from "@/components/repeat-card";
 import { isOverdue, NewTask, TaskItem } from "@/components/task-item";
 import { Empty, List } from "@/components/ui";
-import { loadAgenda, type Entry } from "@/lib/agenda";
+import { forgotNote, loadAgenda, type Entry } from "@/lib/agenda";
+import { isAsked } from "@/lib/answers";
 import { addDays, formatMonthName, formatRelative, formatWeekday, hhmm, nowLocal } from "@/lib/dates";
 import { loadEmails, urgentEmail } from "@/lib/emails";
 import { insights } from "@/lib/finance";
@@ -70,7 +71,7 @@ export default async function TodayPage() {
   // Tarefa sem horário aparece como tarefa, com prazo e prioridade; o resto segue a ordem do relógio.
   const today = week.filter((e) => e.date === now.date);
   const schedule = today.filter((e) => e.time || e.kind !== "tarefa");
-  const next = schedule.find((e) => e.time && !e.done && e.time >= now.time);
+  const next = schedule.find((e) => e.time && !e.done && !e.missed && e.time >= now.time);
   const tasks = open.filter((t) => t.due_date && (t.due_date < now.date || (t.due_date === now.date && !t.due_time)));
   const others = open.length - tasks.length - schedule.filter((e) => e.kind === "tarefa" && !e.done).length;
 
@@ -89,13 +90,15 @@ export default async function TodayPage() {
   const isNow = (e: Entry) => e.kind !== "lembrete" || !e.time || waiting.has(e.id) || (e.time > now.time && minutes(e.time) <= clock + 30);
   const rank = (time: string | null | undefined) => (!time ? 1 : minutes(time) <= clock + 30 ? 0 : 2);
   const deck: (DeckItem & { order: number })[] = [
-    ...schedule.filter((e) => e.done === false && isNow(e)).map((e) => ({
+    ...schedule.filter((e) => e.done === false && !e.missed && isNow(e)).map((e) => ({
       order: rank(e.time), key: e.kind + e.id, title: e.title, late: Boolean(e.time && e.time < now.time && e.kind === "tarefa"),
       note: e.time ? `${e.time}, ${e.note}` : e.note, action: toggleAction(e), href: e.href,
+      ask: isAsked(e) && e.time && e.time <= now.time ? { kind: e.kind, id: e.id, date: e.date } : undefined,
     })),
     ...tasks.map((t) => ({
       order: 1, key: `tarefa${t.id}`, title: t.title, late: isOverdue(t, now), action: act("setTaskDone", t.id),
-      note: t.due_date! < now.date ? `Era para ${formatRelative(t.due_date!, now.date).toLowerCase()}` : t.description || "Tarefa de hoje",
+      ask: t.due_date! < now.date ? { kind: "tarefa" as const, id: t.id, date: now.date } : undefined,
+      note: t.due_date! < now.date ? `Era para ${formatRelative(t.due_date!, now.date).toLowerCase()}` : forgotNote(t.forgot) ? forgotNote(t.forgot) : t.description || "Tarefa de hoje",
     })),
   ].sort((a, b) => a.order - b.order);
 

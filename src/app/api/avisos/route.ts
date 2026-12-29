@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import webpush, { WebPushError } from "web-push";
 import { nowLocal } from "@/lib/dates";
 import { publicUrl } from "@/lib/public-url";
-import { isPushService, pushDue, pushPayload, type PushPerson } from "@/lib/push";
+import { isPushService, pushDue, pushPayload, pushTopic, pushWait, type PushPerson } from "@/lib/push";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     await Promise.all(due.filter((d) => fresh.has(d.key)).flatMap((push) =>
       person.devices.filter((d) => isPushService(d.endpoint)).map(async ({ endpoint, p256dh, auth }) => {
         try {
-          await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, pushPayload(push, vapidDetails.subject), { vapidDetails, TTL: 900, urgency: "high", timeout: 8000 });
+          await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, pushPayload(push, vapidDetails.subject), { vapidDetails, TTL: pushWait(push.tag), topic: pushTopic(push.tag), urgency: "high", timeout: 8000 });
           sent++;
         } catch (e) {
           failed++;

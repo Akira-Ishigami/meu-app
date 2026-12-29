@@ -12,6 +12,8 @@ export type Task = {
   due_date: string | null;
   due_time: string | null;
   rings: boolean;
+  /** Quantas vezes foi esquecida. */
+  forgot: number;
   archived_at: string | null;
   updated_at: string;
 };

@@ -46,6 +46,21 @@ export const guessCategory = (text: string): Category =>
 const NAME_END = /[!;\n|]|[.,:](?=\s|$)|\s[-–]\s|\s\(|\s+(?:para|pra|com|via|pelo|pela|usando|foi|dia|às|as|aprovad[oa]|realizad[oa]|efetuad[oa]|conclu[ií]d[oa]|confirmad[oa]|recebid[oa]|cart[aã]o|final|valor|(?:no|em|de)\s+(?:cr[eé]dito|d[eé]bito|cart[aã]o|valor|dia|\d)|\d{1,2}[/:h]\d{2})(?=\W|$)/i;
 const NOT_NAME = /^(o |a |os |as |seu |sua |um |uma )*(cartao|credito|debito|conta|valor|pix|dia|fatura|compra|pagamento|transferencia|boleto|sucesso|voce|app|aplicativo|final|r\$|parcelas?|hoje)\b/;
 
+// "Se não foi você, cancele" e "nunca informe seu código" não falam do que aconteceu.
+const ADVICE = /(?<=^|[.!?\n])\s*(?:(?:se|caso)\s[^.!?\n]*(?:não|nao|desconhe)|(?:nunca|não|nao)\s+(?:informe|compartilhe|passe|forneça))[^.!?\n]*[.!?]?/gi;
+
+/** E-mail traz rodapé, dicas e avisos de segurança: fica só o trecho em volta do valor da compra. */
+export function focusNotice(full: string): string {
+  const text = full.replace(ADVICE, "").replace(/\s*\n\s*/g, "\n");
+  if (text.length <= 500) return text;
+  const near = (at: number) => text.slice(Math.max(0, at - 220), at + 220);
+  const spots = [...text.matchAll(AMOUNT)].map((m) => near(m.index));
+  return spots.find((s) => { const p = normalizeSearch(s); return (OUT.test(p) || IN.test(p)) && !PROMO.test(p); }) ?? spots[0] ?? text.slice(0, 500);
+}
+
+// "Estabelecimento: MERCADO SILVA", como nos e-mails.
+const LABELED = /(?:^|\n)\s*(?:estabelecimento|loja|local da compra|favorecido)\s*(?::|\n)\s*([^\n]{2,100})/i;
+
 function findName(text: string, kind: Reading["kind"]): string {
   const word = kind === "ganho" ? "de|do|da" : "em|no\\(a\\)|na\\(o\\)|no|na|para|pra|a|ao|à";
   for (const match of text.matchAll(new RegExp(`(?:^|\\s)(?:${word})\\s+(?=[\\p{L}\\d*])`, "giu"))) {
@@ -67,7 +82,8 @@ const nothing = (reason: string): Reading =>
   ({ status: "ignorado", reason, kind: "gasto", description: "", amount_cents: null, category: "outros", method: "pix" });
 
 /** Lê o texto de um aviso de banco. Na dúvida, pede para conferir em vez de lançar errado. */
-export function readNotice(text: string): Reading {
+export function readNotice(full: string): Reading {
+  const text = focusNotice(full);
   const plain = normalizeSearch(text);
   const found = [...text.matchAll(AMOUNT)].map((m) => ({ at: m.index, end: m.index + m[0].length, cents: parseMoney(m[1].replace(/\.$/, "")) }))
     .filter((m) => m.cents !== null);
@@ -86,7 +102,7 @@ export function readNotice(text: string): Reading {
   const kind = back || received ? "ganho" : "gasto";
   // No estorno o texto fala da loja, como na compra.
   const from = back ? "gasto" : kind;
-  const name = findName(text.slice(price.end), from) || findName(text.slice(0, price.at), from);
+  const name = tidy(LABELED.exec(text)?.[1] ?? "") || findName(text.slice(price.end), from) || findName(text.slice(0, price.at), from);
   const description = back && name ? `Estorno ${name}` : name;
   const method: Method = /\bpix\b|transfer/.test(plain) ? "pix" : /debito|saque/.test(plain) ? "debito" : /compra|cartao|credito/.test(plain) ? "credito" : "pix";
   const status = back || (kind === "gasto" && !sure) ? "conferir" : "lancado";

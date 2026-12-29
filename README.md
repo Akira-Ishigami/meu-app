@@ -79,7 +79,7 @@ Os dois prazos ficam em `src/lib/lock-config.ts`.
 
 O app Atalhos do iPhone manda o texto do aviso do banco para `/api/captura`, e o app lança o gasto. Precisa estar publicado. O passo a passo e a chave ficam em **Dinheiro > Lançar sozinho pela notificação do banco**.
 
-- Pelo aviso: `POST` em JSON com `chave` e `texto` (e, se quiser, `titulo` e `app`). O gatilho de notificação existe a partir do iOS 27.
+- Por e-mail, SMS ou notificação do banco: `POST` em JSON com `chave` e `texto` (e, se quiser, `titulo` e `app`). De texto comprido, fica só o trecho da compra. O gatilho de notificação existe a partir do iOS 27 e há relatos de falha com apps de banco.
 - Por aproximação: `chave`, `loja` e `valor`, com o gatilho Transação.
 - `src/lib/notices.ts` tem as regras de leitura. Se um aviso do seu banco não for entendido, inclua o texto em `tests/notices.test.ts` e ajuste.
 - Valor igual a um gasto do mesmo dia ou a uma conta em aberto fica para conferir, para não lançar duas vezes.
@@ -100,6 +100,10 @@ O banco chama `/api/avisos` a cada minuto (`pg_cron` e `pg_net`), e o app manda 
 
 As chaves ficam na tabela `push_config`, fora do alcance do app e do navegador.
 
+### Avisos sem internet
+
+Notificação da web não chega em celular sem conexão: ela espera até 4 horas e aparece quando a internet volta. Para avisar mesmo offline, **Mais > Notificações > Avisos sem internet** gera um endereço que o app Calendário do iPhone assina (`/api/calendario/CHAVE.ics`). Ao assinar, deixe **Remover Alertas** desligado. O endereço só mostra títulos e horários, e pode ser trocado ou desligado. O formato está em `src/lib/ics.ts`.
+
 ### Conectar o Spotify
 
 Precisa de conta Premium. A tela **Mais > Música** mostra os passos e o endereço de retorno.
@@ -116,9 +120,13 @@ O YouTube toca por link, sem conta. O vídeo precisa ficar visível e para com o
 
 Na Bíblia, **Página e letra** muda a cor da página, a fonte e o tamanho. De início, página amarela e Arial. A escolha fica no aparelho e vale também para a palavra do dia. As cores estão no fim de `src/app/globals.css`; as opções, em `src/lib/reading-look.ts`.
 
+## Já fez?
+
+Passada a hora, o app pergunta **Já fez?**: *Feita*, *Esqueci* ou *Outra opção*. Em *Esqueci*, o lembrete para de cobrar no dia, a tarefa vai para amanhã e conta quantas vezes foi esquecida, e a leitura continua no plano. Dá para desfazer. As regras estão em `src/lib/answers.ts` e em `answerEntry`.
+
 ## Despertador
 
-Em **Mais > Despertador** (ou no cartão da tela Hoje) ficam os horários de acordar, dormir e outros. Tarefas, lembretes e compromissos com horário também podem tocar em tela cheia.
+Em **Mais > Despertador** (ou no cartão da tela Hoje) fica **Meu sono**, com a hora de dormir e a de acordar, e os outros horários. Tarefas, lembretes e compromissos com horário também podem tocar em tela cheia.
 
 - O de acordar só desliga depois de 4 contas certas. Recarregar o app não escapa: volta a tocar por até 3 horas. Fechar o app de vez, porém, silencia.
 - Com o app fechado ou a tela bloqueada, chega só um aviso, sem o toque longo nem as contas. O **modo cabeceira** mantém a tela acesa e escura à noite. Deixe também o alarme do próprio celular como reserva.

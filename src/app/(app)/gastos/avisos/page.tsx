@@ -13,6 +13,12 @@ import { requireUser, unwrap } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Gastos automáticos" };
 
+const WAYS = [
+  ["E-mail do banco", "Gatilho E-mail, com o remetente do banco. Ligue no app do banco o aviso de compra por e-mail."],
+  ["SMS do banco", "Gatilho Mensagem, com uma palavra que sempre aparece, como \"compra\"."],
+  ["Pagamento por aproximação", "Gatilho Transação, com os cartões da Carteira. Só vale para o que você paga encostando o iPhone."],
+  ["Notificação do app do banco", "Gatilho Notificação, que só existe a partir do iOS 27. Há relatos de que ele falha com apps de banco, então prefira os outros."],
+];
 const STATUS = { lancado: "Lançado", conferir: "Para conferir", ignorado: "Ignorado" };
 
 export default async function NoticesPage() {
@@ -31,7 +37,7 @@ export default async function NoticesPage() {
   return (
     <>
       <PageHeader title="Gastos automáticos"><EyeButton small /></PageHeader>
-      <p className="text-soft">Quando o banco avisa uma compra, o iPhone manda o texto do aviso para cá e o gasto entra sozinho, com loja, valor e categoria.</p>
+      <p className="text-soft">Quando o banco avisa uma compra, o iPhone manda o aviso para cá e o gasto entra sozinho, com loja, valor e categoria.</p>
 
       {pending.length > 0 && (
         <Section title="Para conferir">
@@ -81,20 +87,23 @@ export default async function NoticesPage() {
         ) : (
           <>
             <CaptureKey active={Boolean(key)} />
-            <h3 className="mt-6 font-medium">Pelo aviso do banco (iOS 27)</h3>
+            <h3 className="mt-6 font-medium">1. Escolha por onde o banco avisa</h3>
+            <p className="mt-2 text-soft">No app Atalhos, abra Automação, toque em + e escolha um gatilho. Marque Executar Imediatamente.</p>
+            <ul className="mt-3 grid gap-3">
+              {WAYS.map(([name, how]) => <li key={name} className="rounded-2xl bg-surface p-4"><p className="font-medium">{name}</p><p className="mt-1 text-soft">{how}</p></li>)}
+            </ul>
+            <h3 className="mt-6 font-medium">2. Mande para o app</h3>
             <ol className="mt-2 grid list-decimal gap-2 pl-5">
-              <li>No app Atalhos, crie um atalho, entre em Editar, depois Automação, e escolha Notificação.</li>
-              <li>Selecione o app do seu banco.</li>
               <li>
-                Adicione a ação Obter Conteúdo de URL, com este endereço:
+                Na automação, crie um atalho novo com a ação Obter Conteúdo de URL e este endereço:
                 <div className="mt-2"><CopyText text={`https://${host}/api/captura`} label="Endereço para o Atalhos" /></div>
               </li>
-              <li>Mude o método para POST e o corpo para JSON. Crie dois campos de texto: <strong>chave</strong>, com a chave gerada acima, e <strong>texto</strong>, com a variável da notificação.</li>
-              <li>Deixe a automação ligada e sem perguntar antes de executar.</li>
+              <li>Mude o método para POST e o corpo para JSON.</li>
+              <li>Crie o campo de texto <strong>chave</strong> e cole a chave gerada acima.</li>
+              <li>Para e-mail, mensagem ou notificação, crie o campo <strong>texto</strong> com a variável Entrada do Atalho. Se der para escolher uma parte dela, use o conteúdo.</li>
+              <li>Para aproximação, crie os campos <strong>loja</strong> e <strong>valor</strong>, com o comerciante e o valor da transação.</li>
             </ol>
-            <p className="mt-3 text-sm text-soft">Os nomes podem mudar um pouco no seu iPhone. O app do banco precisa mostrar pré-visualização nos avisos e não pode estar com a opção Exigir Face ID do iOS.</p>
-            <h3 className="mt-6 font-medium">Pelo pagamento por aproximação</h3>
-            <p className="mt-2">Use o gatilho Transação e, no lugar de texto, mande os campos <strong>loja</strong> e <strong>valor</strong>. Se ligar os dois, a segunda cópia da mesma compra fica para conferir.</p>
+            <p className="mt-3 text-sm text-soft">Comece por um caminho só. Se dois avisarem a mesma compra, o segundo fica para conferir. Os nomes podem mudar um pouco no seu iPhone.</p>
           </>
         )}
         {key && <div className="mt-4 -ml-3"><ActionButton confirm="Desligar? O app para de aceitar avisos até você gerar outra chave." action={stopCapture}>Desligar</ActionButton></div>}

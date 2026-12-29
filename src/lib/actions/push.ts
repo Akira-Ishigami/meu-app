@@ -34,3 +34,10 @@ export async function savePush(raw: unknown): Promise<boolean> {
   if (error) console.error("[push]", error.message);
   return !error;
 }
+
+/** Aposenta um endereço de aviso que este aparelho deixou de usar. */
+export async function dropPush(endpoint: string): Promise<void> {
+  const supabase = await requireUser();
+  const { error } = await supabase.from("push_subscriptions").update({ archived_at: new Date().toISOString() }).eq("endpoint", String(endpoint));
+  if (error) console.error("[push]", error.message);
+}

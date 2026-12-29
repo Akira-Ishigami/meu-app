@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Answer } from "./answers";
 import { addDays, daysInMonth, diffDays, hhmm, weekday } from "./dates";
 import { dueDate, monthStart, type Bill } from "./finance";
 import { HOLIDAY_LABEL, holidaysBetween, isDayOff } from "./holidays";
@@ -45,6 +46,8 @@ export type Entry = {
   note: string;
   /** null: não tem o que marcar (compromisso, feriado ou data). */
   done: boolean | null;
+  /** Resposta a "Já fez?" quando não foi feito. */
+  missed?: Answer;
   event?: CalendarEvent;
   /** Feriado de verdade; ponto facultativo e data comemorativa ficam de fora. */
   dayOff?: boolean;
@@ -55,6 +58,8 @@ export type Entry = {
   /** Quando foi salvo pela última vez. */
   since?: string;
 };
+
+export const forgotNote = (times: number) => (times > 0 ? `Esquecida ${times} ${times === 1 ? "vez" : "vezes"}` : "");
 
 export const datesBetween = (from: string, to: string) =>
   Array.from({ length: diffDays(from, to) + 1 }, (_, i) => addDays(from, i));
@@ -68,12 +73,12 @@ export async function loadAgenda(supabase: SupabaseClient, from: string, to: str
       .or(`repeat.neq.nenhuma,event_date.gte.${from}`).returns<CalendarEvent[]>(),
     supabase.from("tasks").select("*").is("archived_at", null).gte("due_date", from).lte("due_date", to).returns<Task[]>(),
     supabase.from("reminders").select("*").is("archived_at", null).eq("active", true).returns<Reminder[]>(),
-    supabase.from("reminder_completions").select("reminder_id, occurrence_on")
-      .gte("occurrence_on", from).lte("occurrence_on", to).not("completed_at", "is", null),
+    supabase.from("reminder_completions").select("reminder_id, occurrence_on, completed_at, answer")
+      .gte("occurrence_on", from).lte("occurrence_on", to),
     supabase.from("bills").select("*").is("archived_at", null).returns<Bill[]>(),
     supabase.from("bill_payments").select("bill_id, month").in("month", months).not("paid_at", "is", null),
   ]);
-  const doneReminders = new Set((unwrap(completions) ?? []).map((c) => c.reminder_id + c.occurrence_on));
+  const answers = new Map((unwrap(completions) ?? []).map((c) => [c.reminder_id + c.occurrence_on, c]));
   const paid = new Set((unwrap(payments) ?? []).map((p) => p.bill_id + p.month));
 
   const entries: Entry[] = [
@@ -90,12 +95,12 @@ export async function loadAgenda(supabase: SupabaseClient, from: string, to: str
       }))),
     ...(unwrap(tasks) ?? []).map((t) => ({
       kind: "tarefa" as const, id: t.id, date: t.due_date!, time: t.due_time && hhmm(t.due_time), endTime: null,
-      title: t.title, note: "Tarefa", done: t.status === "concluida", rings: t.rings, since: t.updated_at,
+      title: t.title, note: forgotNote(t.forgot) || "Tarefa", done: t.status === "concluida", rings: t.rings, since: t.updated_at,
     })),
     ...(unwrap(reminders) ?? []).flatMap((r) =>
       dates.filter((d) => occursOn(r, d)).map((date) => ({
         kind: "lembrete" as const, id: r.id, date, time: hhmm(r.time), endTime: null,
-        title: r.title, note: r.details || "Lembrete", done: doneReminders.has(r.id + date), planId: r.reading_plan_id, rings: r.rings, since: r.updated_at,
+        title: r.title, note: r.details || "Lembrete", done: Boolean(answers.get(r.id + date)?.completed_at), missed: answers.get(r.id + date)?.answer ?? undefined, planId: r.reading_plan_id, rings: r.rings, since: r.updated_at,
       }))),
     ...(unwrap(bills) ?? []).flatMap((b) =>
       months.map((m) => dueDate(b, m)).filter((d) => d >= from && d <= to).map((date) => ({

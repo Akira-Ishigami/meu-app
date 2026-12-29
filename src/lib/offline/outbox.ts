@@ -150,6 +150,8 @@ export const queuedValue = (items: Queued[], action: Action): boolean | undefine
   const last = items.findLast((q) => !q.error && matches(q, action))?.args[action.args.length];
   return typeof last === "boolean" ? last : undefined;
 };
+/** Já respondido sem internet, sem ter sido desfeito depois. */
+export const isAnswered = (items: Queued[], action: Act) => Boolean(items.findLast((q) => !q.error && matches(q, action))?.args[action.args.length]);
 export const isQueued = (items: Queued[], action: Action) => typeof action !== "function" && items.some((q) => !q.error && matches(q, action));
 
 let onLocked = () => {};

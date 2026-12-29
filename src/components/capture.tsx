@@ -55,7 +55,7 @@ export function TryNotice() {
         }
       });
     }}>
-      <Field label="Texto do aviso"><textarea name="texto" rows={3} required maxLength={1600} defaultValue="Compra de R$ 45,90 APROVADA em MERCADO SILVA para o cartão com final 1234." /></Field>
+      <Field label="Texto do aviso"><textarea name="texto" rows={3} required maxLength={40000} defaultValue="Compra de R$ 45,90 APROVADA em MERCADO SILVA para o cartão com final 1234." /></Field>
       <button className="btn justify-self-start border border-line" disabled={pending}>Testar</button>
       <div aria-live="polite">
         {error && <p className="text-danger">{error}</p>}

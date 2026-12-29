@@ -154,6 +154,9 @@ export const alarmSchema = z.object({
   // Salvar um despertador é querer que ele toque.
 }).transform((a) => ({ ...a, active: true }));
 
+export const sleepSchema = z.object({ dormir: time, acordar: time, quiet: checkbox })
+  .refine((s) => s.dormir !== s.acordar, "A hora de dormir e a de acordar não podem ser iguais.");
+
 export const notifySchema = z.object({
   tone: z.enum(TONE_NAMES),
   every_minutes: z.coerce.number().refine((n) => [5, 10, 15, 30].includes(n), "Escolha de quanto em quanto tempo lembrar."),

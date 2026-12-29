@@ -2,7 +2,7 @@
 
 import { nowLocal } from "@/lib/dates";
 import { ALARM_START, nextDate } from "@/lib/ring";
-import { alarmSchema, notifySchema } from "@/lib/schemas";
+import { alarmSchema, notifySchema, sleepSchema } from "@/lib/schemas";
 import { requireUser, unwrap } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { done, fail, isId, saveForm, updateRow } from "./shared";
@@ -46,5 +46,22 @@ export async function saveNotify(form: FormData): Promise<ActionResult> {
   const parsed = notifySchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { error } = await supabase.from("notify_settings").upsert(parsed.data, { onConflict: "user_id" });
+  return error ? fail(error) : done();
+}
+
+/** Guarda a hora de dormir e a de acordar nos dois despertadores e, se pedido, cala os avisos nesse intervalo. */
+export async function saveSleep(form: FormData): Promise<ActionResult> {
+  const parsed = sleepSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { dormir, acordar, quiet } = parsed.data;
+  const supabase = await requireUser();
+  for (const [kind, time] of [["dormir", dormir], ["acordar", acordar]] as const) {
+    const known = unwrap(await supabase.from("alarms").select("id, weekdays").eq("kind", kind).is("archived_at", null).order("time").limit(1).returns<{ id: string; weekdays: number[] }[]>())?.[0];
+    const { error } = known
+      ? await supabase.from("alarms").update({ time, active: true, ...(!known.weekdays.length && { once_on: nextDate(time, nowLocal()) }) }).eq("id", known.id)
+      : await supabase.from("alarms").insert({ kind, ...ALARM_START[kind], time });
+    if (error) return fail(error);
+  }
+  const { error } = await supabase.from("notify_settings").upsert({ quiet_from: quiet ? dormir : null, quiet_to: quiet ? acordar : null }, { onConflict: "user_id" });
   return error ? fail(error) : done();
 }

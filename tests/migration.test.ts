@@ -6,7 +6,7 @@ import { beforeAll, expect, it } from "vitest";
 const A = "00000000-0000-0000-0000-00000000000a";
 const B = "00000000-0000-0000-0000-00000000000b";
 const TABLES = ["tasks", "notes", "reading_plans", "reading_plan_days", "reminders", "reminder_completions", "passkeys", "photos", "expenses", "incomes", "category_limits",
-  "finance_settings", "bills", "bill_payments", "events", "places", "lists", "list_items", "chat_messages", "bible_places", "bible_marks", "wishes", "capture_keys", "notices", "profiles", "songs", "alarms", "notify_settings", "spotify_accounts", "emails", "claude_accounts", "push_subscriptions"];
+  "finance_settings", "bills", "bill_payments", "events", "places", "lists", "list_items", "chat_messages", "bible_places", "bible_marks", "wishes", "capture_keys", "notices", "profiles", "songs", "alarms", "notify_settings", "spotify_accounts", "emails", "claude_accounts", "push_subscriptions", "calendar_keys"];
 let db: PGlite;
 
 const as = async (user: string) =>
@@ -198,6 +198,31 @@ it("avisos com o app fechado: só com o segredo, sem repetir e sem misturar pess
   expect(await claim("'k2','k3'")).toEqual(["k3"]);
   await db.exec("select push_gone('segredo-certo', 'https://web.push.apple.com/a')");
   expect(await load()).toHaveLength(0);
+});
+
+it("resposta \"esqueci\" para de cobrar, e o calendário só abre com a chave", async () => {
+  await as(A);
+  await db.exec(`update push_subscriptions set archived_at = null;
+    insert into calendar_keys (key_hash) values (encode(sha256('chave-certa'), 'hex'));
+    insert into events (title, event_date, start_time) values ('Dentista', '2033-03-05', '14:00');
+    insert into reminder_completions (reminder_id, occurrence_on, answer) select id, '2033-03-03', 'esqueci' from reminders where title = 'Aviso A'`);
+  await expect(db.exec("update reminder_completions set answer = 'talvez'")).rejects.toThrow(/check/);
+  await expect(db.exec("select calendar_feed('chave-certa', '2033-03-03')")).rejects.toThrow(/permission denied/);
+  await db.exec("reset role; select set_config('test.uid', '', false); set role anon;");
+  type Row = { title: string; done?: boolean };
+  const push = (await db.query<{ d: { people: { reminders: Row[] }[] } }>("select push_load('segredo-certo', '2033-03-03') d")).rows[0].d;
+  expect(push.people[0].reminders.find((r) => r.title === "Aviso A")?.done).toBe(true);
+  await expect(db.exec("select calendar_feed('errada', '2033-03-03')")).rejects.toThrow(/chave inválida/);
+  const feed = (await db.query<{ d: Record<"reminders" | "tasks" | "events" | "alarms", Row[]> }>("select calendar_feed('chave-certa', '2033-03-03') d")).rows[0].d;
+  expect(feed.reminders.find((r) => r.title === "Aviso A")?.done).toBe(true);
+  expect(feed.reminders.map((r) => r.title)).not.toContain("Aviso B");
+  expect(feed.tasks.map((t) => t.title)).toEqual(["Tarefa A"]);
+  expect(feed.events.map((t) => t.title)).toContain("Dentista");
+  expect(feed.alarms.map((t) => t.title)).not.toContain("Desligado");
+  await as(A);
+  await db.exec("update calendar_keys set archived_at = now()");
+  await db.exec("reset role; set role anon;");
+  await expect(db.exec("select calendar_feed('chave-certa', '2033-03-03')")).rejects.toThrow(/chave inválida/);
 });
 
 it("recusa uma segunda conta depois de publicado", async () => {

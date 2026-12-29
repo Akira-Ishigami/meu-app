@@ -26,7 +26,7 @@ export async function stopCapture(): Promise<ActionResult> {
 /** Mostra o que o app entenderia, sem gravar nada. */
 export async function tryNotice(text: string): Promise<Reading> {
   await requireUser();
-  return readNotice(String(text).slice(0, 1600));
+  return readNotice(String(text).slice(0, 40_000));
 }
 
 export async function resolveNotice(id: string, as: "gasto" | "ganho" | "ignorar"): Promise<ActionResult> {

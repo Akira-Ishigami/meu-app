@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Entry } from "@/lib/agenda";
+import { MISSED } from "@/lib/answers";
 import { ActionButton, CheckToggle } from "./actions";
 import { entryColor, isRoutine } from "./entry-color";
 import { EventFields } from "./event-form";
@@ -20,7 +21,7 @@ export function EntryRow({ entry: e, next, past, brief }: { entry: Entry; next?:
     <>
       <span className={`block break-words ${e.done ? "text-soft line-through" : ""}`}>{e.title}</span>
       <span className="block text-sm text-soft">
-        {next ? "A seguir" : past && e.done === false ? "Já passou, sem concluir" : e.note}
+        {next ? "A seguir" : !e.done && e.missed ? MISSED[e.missed] : past && e.done === false ? "Já passou, sem concluir" : e.note}
         {e.endTime && `, até ${e.endTime}`}
       </span>
     </>

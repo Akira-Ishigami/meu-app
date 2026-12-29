@@ -34,7 +34,7 @@ export const AREAS: { title: string; items: Item[] }[] = [
       { href: "/tarefas", label: "Tarefas", icon: ICONS.tarefas, hint: "O que precisa ser feito" },
       { href: "/emails", label: "E-mails", icon: ICONS.emails, hint: "Faculdade, LinkedIn e jogos" },
       { href: "/agua", label: "Água", icon: ICONS.agua, hint: "Copos do dia e horários" },
-      { href: "/despertador", label: "Despertador", icon: ICONS.despertador, hint: "Acordar, dormir e atividades" },
+      { href: "/despertador", label: "Despertador", icon: ICONS.despertador, hint: "Hora de dormir, acordar e atividades" },
       { href: "/biblia", label: "Bíblia", icon: ICONS.biblia, hint: "Livro inteiro, busca e plano" },
       { href: "/musica", label: "Música", icon: ICONS.musica, hint: "Spotify e YouTube" },
       { href: "/jogos", label: "Jogos", icon: ICONS.jogos, hint: "Genius, Senha, Luzes e 2048" },

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton, Switch } from "@/components/actions";
-import { AlarmFields, NightMode, TestAlarm } from "@/components/alarm-controls";
+import { AlarmFields, NightMode, SleepFields, TestAlarm } from "@/components/alarm-controls";
 import { FormSheet } from "@/components/form-sheet";
 import { List, PageHeader } from "@/components/ui";
 import { loadAgenda, type Entry } from "@/lib/agenda";
 import { addDays, formatRelative, hhmm, nowLocal } from "@/lib/dates";
 import { loadNotify } from "@/lib/notify";
 import { act } from "@/lib/offline/act";
-import { ALARM_START, alarmRings, describeDays, entryRings, isOn, loadAlarms, momentOf, nextRing, ringOf, type Alarm } from "@/lib/ring";
+import { ALARM_START, alarmRings, describeDays, entryRings, isOn, loadAlarms, momentOf, nextRing, ringOf, sleepLength, type Alarm } from "@/lib/ring";
 import { requireUser } from "@/lib/supabase/server";
 import { isWater } from "@/lib/water";
 
@@ -32,6 +32,12 @@ export default async function AlarmPage() {
     if (!(e.kind in TABLE) || !e.time || e.done || isWater(e.title) || momentOf(e.date, e.time) <= clock || seen.has(e.kind + e.id)) return false;
     seen.add(e.kind + e.id);
     return true;
+  });
+
+  // Os dois horários do sono, mesmo antes de existirem.
+  const [bed, wake] = (["dormir", "acordar"] as const).map((kind) => {
+    const alarm = alarms.find((a) => a.kind === kind);
+    return { time: hhmm(alarm?.time ?? ALARM_START[kind].time), on: Boolean(alarm && isOn(alarm, clock)) };
   });
 
   const face = (time: string, title: string, days: string, on: boolean) => (
@@ -70,6 +76,15 @@ export default async function AlarmPage() {
         <FormSheet title="Novo despertador" trigger="Novo" action={act("saveAlarm", null)}><AlarmFields /></FormSheet>
       </PageHeader>
       <p className="mb-4 text-soft">{next ? `Próximo: ${next.title}, ${formatRelative(next.date, now.date).toLowerCase()} às ${next.time}` : "Nenhum ligado. Ligue no botão ou toque na hora para mudar."}</p>
+      <section aria-labelledby="sono" className="mb-4 flex items-center gap-4 rounded-2xl bg-surface p-4">
+        <div className="min-w-0 flex-1">
+          <h2 id="sono" className="font-medium">Meu sono</h2>
+          <p className="text-soft">{bed.on ? `Das ${bed.time} às ${wake.time}, ${sleepLength(bed.time, wake.time)}` : "Escolha a hora de dormir"}</p>
+        </div>
+        <FormSheet title="Meu sono" trigger={bed.on ? "Mudar" : "Definir"} triggerClassName="btn border border-line" action={act("saveSleep")}>
+          <SleepFields bed={bed.time} wake={wake.time} quiet={Boolean(settings.quiet_from)} />
+        </FormSheet>
+      </section>
       <List>
         {preset("acordar")}
         {preset("dormir")}

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { FRASES } from "@/data/apoio";
 import { dueItems } from "./alarm";
 import { fill } from "./cheer";
@@ -68,6 +69,11 @@ export function pushDue(p: PushPerson, now: { date: string; time: string }, rand
     }];
   }));
 }
+
+/** Segundos que o aviso espera um celular sem internet. Despertador atrasado não serve; o resto ainda vale por 4 horas. */
+export const pushWait = (tag: string) => (/^(despertador|teste)/.test(tag) ? 900 : 4 * 3600);
+/** Avisos do mesmo item em espera se substituem: ao voltar a internet chega só o último. Limite do serviço: 32 caracteres. */
+export const pushTopic = (tag: string) => createHash("sha256").update(tag).digest("base64url").slice(0, 32);
 
 /**
  * Conteúdo no formato declarativo (o número 8030 é a marca dele): o iPhone mostra sozinho,

@@ -8,12 +8,12 @@ import { nowLocal } from "@/lib/dates";
 import { isQuiet, notifyPermission, phraseList, showDevice, type NotifySettings } from "@/lib/notify";
 import { alarmOnScreen } from "@/lib/overlay";
 import { playOnce } from "@/lib/sound";
-import { queuedValue, run, useOutbox } from "@/lib/offline/outbox";
+import { answerAct, REPLY, type Answer, type Asked } from "@/lib/answers";
+import { isAnswered, queuedValue, run, useOutbox } from "@/lib/offline/outbox";
 import { useNow } from "./rest-screen";
 import { actionOf } from "./ringer";
 
 const SNOOZE = "meu-dia-lembrar-depois";
-const DROPPED = "meu-dia-lembrar-nao";
 
 const read = (key: string) => (typeof window === "undefined" ? "" : localStorage.getItem(key) ?? "");
 
@@ -27,9 +27,9 @@ export function ReminderAlarm({ items, name, settings }: { items: AlarmItem[]; n
   const stamp = now && `${now.date} ${now.time}`;
   const waiting = useOutbox().items;
   const [snooze, setSnooze] = useState(() => read(SNOOZE));
-  const [dropped, setDropped] = useState(() => read(DROPPED).split(" "));
+  const [more, setMore] = useState("");
   const [done, setDone] = useState<string[]>([]);
-  const [message, setMessage] = useState<{ text: string; error?: boolean }>();
+  const [message, setMessage] = useState<{ text: string; error?: boolean; undo?: AlarmItem }>();
   const [title, setTitle] = useState("");
   const lastHead = useRef("");
   const shown = useRef(new Set<string>());
@@ -43,7 +43,7 @@ export function ReminderAlarm({ items, name, settings }: { items: AlarmItem[]; n
   }
 
   const due = now ? dueItems(items.filter((i) => i.date === now.date), now.time)
-    .filter((i) => !done.includes(i.key) && !dropped.includes(i.key) && !queuedValue(waiting, actionOf(i))) : [];
+    .filter((i) => !done.includes(i.key) && !queuedValue(waiting, actionOf(i)) && !isAnswered(waiting, answerAct(i as Asked))) : [];
   const show = stamp !== null && due.length > 0 && stamp >= snooze;
   const current = due[0];
   const keys = due.map((i) => i.key).join(" ");
@@ -100,27 +100,37 @@ export function ReminderAlarm({ items, name, settings }: { items: AlarmItem[]; n
     if (rung.current) rung.current.at = 0;
   }
 
-  function drop(item: AlarmItem) {
-    // Só os de hoje ficam guardados.
-    const list = [...dropped.filter((k) => k.endsWith(item.date)), item.key];
-    localStorage.setItem(DROPPED, list.join(" "));
-    setDropped(list);
-    setMessage({ text: nextPhrase("hoje_nao", name) });
+  async function answer(item: AlarmItem, value: Answer | null) {
+    setDone((list) => (value ? [...list, item.key] : list.filter((k) => k !== item.key)));
+    setMessage(value ? { text: REPLY[(item as Asked).kind][value], undo: item } : undefined);
+    const result = await run(answerAct(item as Asked), value).catch(() => ({ error: "Não foi possível salvar. Tente de novo." }));
+    if (!result.error) return;
+    if (value) setDone((list) => list.filter((k) => k !== item.key));
+    setMessage({ text: result.error, error: true });
   }
 
   if ((!show || soundOnly) && !message) return null;
   const quiet = "press min-h-11 rounded-xl px-3 text-sm";
   return (
     <div className={`alarm fixed inset-x-3 ${path === "/assistente" ? "top-[calc(0.75rem+env(safe-area-inset-top))]" : "alarm-low bottom-[calc(4.25rem+var(--dock)+env(safe-area-inset-bottom))] md:bottom-[calc(1rem+var(--dock))]"} z-20 mx-auto max-w-lg rounded-2xl border border-accent bg-raised p-4 shadow-xl shadow-black/50 md:left-60`} role="status">
-      {message ? <p className={message.error ? "text-danger" : ""}>{message.text}</p> : (
+      {message ? (
+        <p className="flex items-center justify-between gap-3"><span className={message.error ? "text-danger" : ""}>{message.text}</span>
+          {message.undo && <button type="button" className="min-h-11 px-2 underline underline-offset-4" onClick={() => answer(message.undo!, null)}>Desfazer</button>}</p>
+      ) : (
         <>
           <p className="flex justify-between gap-3 text-sm text-accent"><span>{title}</span>{due.length > 1 && <span>mais {due.length - 1}</span>}</p>
-          <p className="mt-1 font-display text-xl font-semibold break-words">{current.title}<span className="font-normal text-soft">, {current.time}</span></p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => finish(current)} className="btn btn-accent press min-h-11 flex-1">Fiz</button>
-            <button type="button" onClick={later} className={`${quiet} border border-line`}>Em {minutes} min</button>
-            <button type="button" onClick={() => drop(current)} className={`${quiet} text-soft`}>Hoje não</button>
+          <p className="mt-1 font-display text-xl font-semibold break-words">{current.title}<span className="font-normal text-soft">, {current.time}. Já fez?</span></p>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Já fez?">
+            <button type="button" onClick={() => finish(current)} className="btn btn-accent press min-h-11 flex-1">Feita</button>
+            <button type="button" onClick={() => answer(current, "esqueci")} className={`${quiet} border border-line`}>Esqueci</button>
+            <button type="button" aria-expanded={more === current.key} onClick={() => setMore(more === current.key ? "" : current.key)} className={`${quiet} text-soft`}>Outra opção</button>
           </div>
+          {more === current.key && (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button type="button" onClick={later} className={`${quiet} border border-line`}>Lembrar em {minutes} min</button>
+              <button type="button" onClick={() => answer(current, "nao")} className={`${quiet} border border-line`}>{current.kind === "tarefa" ? "Não vou fazer" : "Hoje não"}</button>
+            </div>
+          )}
         </>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isPushService, pushDue, pushPayload, type PushPerson } from "@/lib/push";
+import { isPushService, pushDue, pushPayload, pushTopic, pushWait, type PushPerson } from "@/lib/push";
 
 const daily = { frequency: "diaria" as const, weekdays: [], month_day: null, start_date: "2026-12-01", end_date: null, kind: "geral", done: false };
 const person = (change: Partial<PushPerson> = {}): PushPerson => ({
@@ -49,4 +49,10 @@ it("a leitura abre a Bíblia e o conteúdo segue o formato que o iPhone mostra s
   const [push] = at("21:00", person({ reminders: [{ ...daily, id: "l", title: "Leitura bíblica", kind: "leitura_biblica", time: "21:00:00" }] }));
   expect(push.url).toBe("/biblia");
   expect(JSON.parse(pushPayload(push, "https://app.exemplo"))).toMatchObject({ web_push: 8030, notification: { title: "Leitura bíblica", navigate: "https://app.exemplo/biblia" } });
+});
+it("sem internet, o aviso espera e só o último do mesmo item chega", () => {
+  expect(pushWait("lembrete:a")).toBe(14400);
+  expect(pushWait("despertador:a")).toBe(900);
+  expect(pushTopic("lembrete:a")).toMatch(/^[\w-]{32}$/);
+  expect(pushTopic("lembrete:a")).not.toBe(pushTopic("lembrete:b"));
 });

@@ -5,7 +5,7 @@ import { addDays, formatRelative, nowLocal } from "@/lib/dates";
 import { testPush } from "@/lib/actions/push";
 import { enablePush, renewPush } from "@/lib/push-client";
 import { notifyPermission, showDevice } from "@/lib/notify";
-import { ALARM_START, alarmRings, LEVELS, momentOf, nextRing, type Alarm, type AlarmKind, type Ring } from "@/lib/ring";
+import { ALARM_START, alarmRings, LEVELS, momentOf, nextRing, sleepLength, type Alarm, type AlarmKind, type Ring } from "@/lib/ring";
 import { WEEKDAYS } from "@/lib/recurrence";
 import { playOnce, TONES, unlockSound, type ToneName } from "@/lib/sound";
 import { hhmm } from "@/lib/dates";
@@ -64,6 +64,23 @@ export function AlarmFields({ alarm, kind: first = "geral" }: { alarm?: Alarm; k
           )}
         </div>
       </details>
+    </>
+  );
+}
+
+export function SleepFields({ bed, wake, quiet }: { bed: string; wake: string; quiet: boolean }) {
+  const [[from, to], setTimes] = useState([bed, wake]);
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Dormir às"><input type="time" name="dormir" required value={from} onChange={(e) => setTimes([e.target.value, to])} className="font-display text-2xl!" /></Field>
+        <Field label="Acordar às"><input type="time" name="acordar" required value={to} onChange={(e) => setTimes([from, e.target.value])} className="font-display text-2xl!" /></Field>
+      </div>
+      {from && to && <p aria-live="polite">{sleepLength(from, to)} de sono</p>}
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" name="quiet" defaultChecked={quiet} className="size-5 shrink-0 accent-accent" />Sem lembretes enquanto durmo
+      </label>
+      <p className="-mt-2 text-sm text-soft">Os despertadores continuam tocando. Para mudar os dias, toque em cada um deles na lista.</p>
     </>
   );
 }
