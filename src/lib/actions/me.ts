@@ -1,8 +1,10 @@
 "use server";
 
 import { kindLabel, parseLink, titleUrl } from "@/lib/music";
+import { seal } from "@/lib/secret-box";
 import { requireUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
+import { disconnectAccount, isClientId, isClientSecret, YOUTUBE_BOX } from "@/lib/youtube-account";
 import { done, fail } from "./shared";
 
 export async function saveName(form: FormData): Promise<ActionResult> {
@@ -47,5 +49,20 @@ export async function disconnectSpotify(): Promise<ActionResult> {
   const supabase = await requireUser();
   const { error } = await supabase.from("spotify_accounts")
     .update({ refresh_token: null, access_token: null, expires_at: null, connected_at: null }).not("client_id", "is", null);
+  return error ? fail(error) : done();
+}
+
+export async function saveYouTubeClient(form: FormData): Promise<ActionResult> {
+  const supabase = await requireUser();
+  const [client_id, secret] = ["client_id", "client_secret"].map((k) => String(form.get(k) ?? "").trim());
+  if (!isClientId(client_id)) return { error: "O ID do cliente termina com .apps.googleusercontent.com. Copie de novo no Google." };
+  if (!isClientSecret(secret)) return { error: "A chave secreta do cliente não parece completa. Copie de novo no Google." };
+  const { error } = await supabase.from("youtube_accounts")
+    .upsert({ client_id, client_secret: seal(YOUTUBE_BOX, secret), refresh_token: null, access_token: null, expires_at: null, connected_at: null }, { onConflict: "user_id" });
+  return error ? fail(error) : done();
+}
+
+export async function disconnectYouTube(): Promise<ActionResult> {
+  const { error } = await disconnectAccount(await requireUser());
   return error ? fail(error) : done();
 }

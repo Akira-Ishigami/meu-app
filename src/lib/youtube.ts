@@ -1,0 +1,38 @@
+import type { Song } from "./music";
+
+/** O que dá para ler da conta. `lista` e `canal` pedem um id. */
+export const SHELVES = ["playlists", "curtidos", "inscricoes", "lista", "canal"] as const;
+export type Shelf = (typeof SHELVES)[number];
+export type YouTubeItem = { id: string; title: string; note: string; cover?: string };
+export type YouTubePage = { items: YouTubeItem[]; next?: string };
+
+type Thumbs = Record<string, { url: string }> | undefined;
+type Snippet = { title: string; channelTitle?: string; videoOwnerChannelTitle?: string; thumbnails?: Thumbs; resourceId?: { videoId?: string; channelId?: string } };
+type Raw = { id: string; snippet: Snippet; contentDetails?: { itemCount?: number; duration?: string } };
+
+const cover = (t: Thumbs) => (t?.medium ?? t?.high ?? t?.default)?.url;
+/** PT1H2M3S vira 1:02:03. */
+export function duration(iso = ""): string {
+  const [, d, h, m, s] = iso.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/) ?? [];
+  const hours = Number(d ?? 0) * 24 + Number(h ?? 0);
+  if (!hours && !m && !s) return "";
+  const two = (n?: string) => (n ?? "0").padStart(2, "0");
+  return hours ? `${hours}:${two(m)}:${two(s)}` : `${m ?? 0}:${two(s)}`;
+}
+
+export const playlistRows = (items: Raw[] = []): YouTubeItem[] => items.map(({ id, snippet, contentDetails }) => {
+  const n = contentDetails?.itemCount;
+  return { id, title: snippet.title, note: n === undefined ? "" : `${n} ${n === 1 ? "vídeo" : "vídeos"}`, cover: n ? cover(snippet.thumbnails) : undefined };
+});
+export const videoRows = (items: Raw[] = []): YouTubeItem[] =>
+  items.map(({ id, snippet, contentDetails }) => ({ id, title: snippet.title, note: [snippet.channelTitle, duration(contentDetails?.duration)].filter(Boolean).join(", "), cover: cover(snippet.thumbnails) }));
+export const channelRows = (items: Raw[] = []): YouTubeItem[] =>
+  items.flatMap(({ snippet }) => (snippet.resourceId?.channelId ? [{ id: snippet.resourceId.channelId, title: snippet.title, note: "Canal", cover: cover(snippet.thumbnails) }] : []));
+/** Vídeo apagado ou privado continua na lista, mas vem sem o dono e não toca. */
+export const clipRows = (items: Raw[] = []): YouTubeItem[] =>
+  items.flatMap(({ snippet: s }) => (s.resourceId?.videoId && s.videoOwnerChannelTitle ? [{ id: s.resourceId.videoId, title: s.title, note: s.videoOwnerChannelTitle, cover: cover(s.thumbnails) }] : []));
+
+/** Toca o escolhido e segue pelos próximos. Vai a fila, e não a lista, porque o tocador não abre playlist privada. */
+export const clipSong = (clips: YouTubeItem[], at: number): Song => ({
+  id: `yt-${clips[at].id}`, title: clips[at].title, source: "youtube", kind: "video", media_id: clips[at].id, queue: clips.slice(at + 1, at + 51).map((c) => c.id),
+});

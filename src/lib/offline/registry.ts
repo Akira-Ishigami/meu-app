@@ -2,7 +2,7 @@ import { saveAlarm, saveNotify, saveSleep, setAlarmActive, setRings, startAlarm 
 import { saveClaudeKey } from "@/lib/actions/claude";
 import { savePosition, setVerseMarked } from "@/lib/actions/bible";
 import { answerEntry, archiveNote, archiveReminder, archiveTask, emailToTask, postponeTask, quickCapture, saveNote, saveReminder, saveTask, setReminderActive, setReminderDone, setTaskDone } from "@/lib/actions/items";
-import { saveName, saveSong, saveSpotifyClient } from "@/lib/actions/me";
+import { saveName, saveSong, saveSpotifyClient, saveYouTubeClient } from "@/lib/actions/me";
 import { addListItems, archiveItem, buyWish, resetList, saveBill, saveBudget, saveEvent, saveExpense, saveIncome, saveList, saveMove, savePlace, saveWish, setBillPaid, setItemDone, undoBuyWish } from "@/lib/actions/life";
 import { saveWater } from "@/lib/actions/water";
 import { stopCalendar } from "@/lib/actions/calendar";
@@ -19,7 +19,7 @@ export const OFFLINE_ACTIONS = {
 };
 
 /** Dependem do que está no servidor na hora, então pedem internet. */
-export const ONLINE_ACTIONS = { testPush, stopCalendar, saveSleep, saveWater, archivePlan, createPlan, saveReadingTime, saveRoutine, startRoutine, saveName, saveSong, saveSpotifyClient, saveClaudeKey, saveAlarm, startAlarm, setAlarmActive, saveNotify };
+export const ONLINE_ACTIONS = { testPush, stopCalendar, saveSleep, saveWater, archivePlan, createPlan, saveReadingTime, saveRoutine, startRoutine, saveName, saveSong, saveSpotifyClient, saveYouTubeClient, saveClaudeKey, saveAlarm, startAlarm, setAlarmActive, saveNotify };
 
 export type Registry = typeof OFFLINE_ACTIONS & typeof ONLINE_ACTIONS;
 export type ActionName = keyof Registry;

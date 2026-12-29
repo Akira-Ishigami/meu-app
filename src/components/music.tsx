@@ -83,7 +83,7 @@ function NowPlaying({ track, onClose }: { track: Track; onClose: () => void }) {
 }
 
 export function Cover({ src, className }: { src?: string; className: string }) {
-  // eslint-disable-next-line @next/next/no-img-element -- capa servida pelo Spotify
+  // eslint-disable-next-line @next/next/no-img-element -- capa servida pelo Spotify ou pelo YouTube
   return src ? <img src={src} alt="" loading="lazy" className={`${className} bg-raised object-cover`} />
     : <span className={`${className} grid place-items-center bg-raised text-soft`} aria-hidden><svg viewBox="0 0 24 24" className="size-2/5 max-w-12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z" /></svg></span>;
 }

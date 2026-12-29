@@ -118,7 +118,15 @@ Precisa de conta Premium. A tela **Mais > Música** mostra os passos e o endere�
 
 O acesso é renovado sozinho a cada hora. A autorização vale 180 dias, prazo do Spotify que a renovação não aumenta: perto do fim, a tela Música abre o login de novo. Os códigos de acesso ficam cifrados no banco com o `LOCK_SECRET`: se ele mudar, conecte de novo. Sem conectar, os links do Spotify tocam no tocador dele, que pode liberar só um trecho.
 
-O YouTube toca por link, sem conta. O vídeo precisa ficar visível e para com o app fechado.
+### Conectar o YouTube
+
+Mostra playlists, curtidos e inscrições da conta, só para leitura. Sem conectar, o YouTube toca por link. A tela **Mais > Música > YouTube** tem os passos e o endereço de retorno.
+
+1. No [Google Cloud](https://console.cloud.google.com/projectcreate), crie um projeto e ative a **YouTube Data API v3**.
+2. Configure a tela de login com o público **Pessoal**. Com **Externo**, publique o aplicativo: em teste, o Google encerra o acesso em 7 dias.
+3. Crie um cliente do tipo **Aplicativo da Web** com o endereço de retorno (`https://SEU-APP/api/youtube/volta`) e copie o ID e a chave secreta para a tela Música.
+
+A chave e os acessos ficam cifrados no banco com o `LOCK_SECRET`. O Google encerra o acesso depois de seis meses sem uso ou se a permissão for retirada. Histórico e Assistir mais tarde não são liberados pelo YouTube. O vídeo precisa ficar visível e para com o app fechado.
 
 ## Leitura
 

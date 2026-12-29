@@ -6,7 +6,7 @@ export const SOURCES = {
   youtube: { label: "YouTube", of: "do YouTube", home: "https://www.youtube.com/", color: "#ff4e45" },
 } as const;
 export type Source = keyof typeof SOURCES;
-export type Song = { id: string; title: string; source: Source; kind: SongKind; media_id: string };
+export type Song = { id: string; title: string; source: Source; kind: SongKind; media_id: string; /** Vídeos do YouTube que tocam depois deste. */ queue?: string[] };
 type Media = Pick<Song, "source" | "kind" | "media_id">;
 
 export const kindLabel = (s: Media) => `${KINDS[s.kind]} ${SOURCES[s.source].of}`;
@@ -37,9 +37,9 @@ export const songUrl = (s: Media) =>
   s.source === "spotify" ? `https://open.spotify.com/${s.kind}/${s.media_id}`
     : s.kind === "playlist" ? `https://www.youtube.com/playlist?list=${s.media_id}` : `https://www.youtube.com/watch?v=${s.media_id}`;
 
-export const embedUrl = (s: Media) =>
+export const embedUrl = (s: Media & Pick<Song, "queue">) =>
   s.source === "spotify" ? `https://open.spotify.com/embed/${s.kind}/${s.media_id}?theme=0`
-    : s.kind === "playlist" ? `https://www.youtube.com/embed?listType=playlist&list=${s.media_id}&autoplay=1&playsinline=1` : `https://www.youtube.com/embed/${s.media_id}?autoplay=1&playsinline=1`;
+    : s.kind === "playlist" ? `https://www.youtube.com/embed?listType=playlist&list=${s.media_id}&autoplay=1&playsinline=1` : `https://www.youtube.com/embed/${s.media_id}?autoplay=1&playsinline=1${s.queue?.length ? `&playlist=${s.queue.join(",")}` : ""}`;
 
 /** Endereço em que o dono pergunta o nome da música ou do vídeo. */
 const OEMBED: Record<Source, string> = {

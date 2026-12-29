@@ -7,6 +7,17 @@ const TRIED = "meu-dia-spotify-renovou";
 // eslint-disable-next-line @next/next/no-location-assign-relative-destination
 const login = () => location.assign("/api/spotify/entrar");
 
+/** Abre o login do Google logo depois de salvar os códigos. */
+export function YouTubeLogin({ clientId }: { clientId: string }) {
+  const last = useRef(clientId);
+  useEffect(() => {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    if (clientId && clientId !== last.current) location.assign("/api/youtube/entrar");
+    last.current = clientId;
+  }, [clientId]);
+  return null;
+}
+
 /** Abre a autorização do Spotify sozinho: logo depois de salvar o código e quando a conexão está no fim do prazo. */
 export function SpotifyLogin({ clientId, renew }: { clientId: string; renew: boolean }) {
   const last = useRef(clientId);
