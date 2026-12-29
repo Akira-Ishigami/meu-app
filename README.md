@@ -127,7 +127,7 @@ Mostra playlists, curtidos e inscrições da conta, só para leitura, e busca v�
 2. Configure a tela de login com o público **Pessoal**. Com **Externo**, publique o aplicativo: em teste, o Google encerra o acesso em 7 dias.
 3. Crie um cliente do tipo **Aplicativo da Web** com o endereço de retorno (`https://SEU-APP/api/youtube/volta`) e copie o ID e a chave secreta para a tela Música.
 
-A chave e os acessos ficam cifrados no banco com o `LOCK_SECRET`. O Google encerra o acesso depois de seis meses sem uso ou se a permissão for retirada. Histórico e Assistir mais tarde não são liberados pelo YouTube. O vídeo precisa ficar visível e para com o app fechado.
+A chave e os acessos ficam cifrados no banco com o `LOCK_SECRET`. O Google encerra o acesso depois de seis meses sem uso ou se a permissão for retirada. Histórico e Assistir mais tarde não são liberados pelo YouTube: a aba Histórico mostra o que tocou pelo app, guardado no aparelho. O vídeo precisa ficar visível e para com o app fechado.
 
 ## Leitura
 

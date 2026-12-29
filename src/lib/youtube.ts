@@ -1,9 +1,9 @@
-import type { Song } from "./music";
+import type { Clip, Song } from "./music";
 
 /** O que dá para ler da conta. `lista` e `canal` pedem um id, e `busca`, o texto. */
 export const SHELVES = ["playlists", "curtidos", "inscricoes", "lista", "canal", "busca"] as const;
 export type Shelf = (typeof SHELVES)[number];
-export type YouTubeItem = { id: string; title: string; note: string; cover?: string };
+export type YouTubeItem = Clip;
 /** `lists` e `channels` só vêm na busca. */
 export type YouTubePage = { items: YouTubeItem[]; next?: string; lists?: YouTubeItem[]; channels?: YouTubeItem[] };
 
@@ -27,7 +27,7 @@ export const playlistRows = (items: Raw[] = []): YouTubeItem[] => items.map(({ i
   return { id, title: snippet.title, note: n === undefined ? "" : `${n} ${n === 1 ? "vídeo" : "vídeos"}`, cover: n ? cover(snippet.thumbnails) : undefined };
 });
 export const videoRows = (items: Raw[] = []): YouTubeItem[] =>
-  items.map(({ id, snippet, contentDetails }) => ({ id, title: snippet.title, note: [snippet.channelTitle, duration(contentDetails?.duration)].filter(Boolean).join(", "), cover: cover(snippet.thumbnails) }));
+  items.map(({ id, snippet, contentDetails }) => ({ id, title: snippet.title, note: snippet.channelTitle ?? "", time: duration(contentDetails?.duration), cover: cover(snippet.thumbnails) }));
 export const channelRows = (items: Raw[] = []): YouTubeItem[] =>
   items.flatMap(({ snippet }) => (snippet.resourceId?.channelId ? [{ id: snippet.resourceId.channelId, title: snippet.title, note: "Canal", cover: cover(snippet.thumbnails) }] : []));
 /** Vídeo apagado ou privado continua na lista, mas vem sem o dono e não toca. */
@@ -46,5 +46,5 @@ export function splitFound(items: Found[] = []) {
 
 /** Toca o escolhido e segue pelos próximos. Vai a fila, e não a lista, porque o tocador não abre playlist privada. */
 export const clipSong = (clips: YouTubeItem[], at: number): Song => ({
-  id: `yt-${clips[at].id}`, title: clips[at].title, source: "youtube", kind: "video", media_id: clips[at].id, queue: clips.slice(at + 1, at + 51).map((c) => c.id),
+  id: `yt-${clips[at].id}`, title: clips[at].title, source: "youtube", kind: "video", media_id: clips[at].id, clip: clips[at], queue: clips.slice(at + 1, at + 51),
 });

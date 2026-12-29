@@ -16,6 +16,8 @@ export type Device = { id: string; name: string };
 type State = {
   /** Tocador do próprio Spotify ou YouTube, dentro de uma moldura. */
   embed: Song | null;
+  /** Vídeo do YouTube que toca agora. A fila anda sozinha, e ele deixa de ser o primeiro. */
+  playing: string;
   /** Conta conectada: o app mesmo comanda. */
   track: Track | null;
   /** Rádio ao vivo, tocada pelo próprio app. */
@@ -26,7 +28,7 @@ type State = {
   busy: boolean;
   volume: number;
 };
-const EMPTY: State = { embed: null, track: null, radio: null, device: "", error: "", busy: false, volume: 0.8 };
+const EMPTY: State = { embed: null, playing: "", track: null, radio: null, device: "", error: "", busy: false, volume: 0.8 };
 let state = EMPTY;
 const listeners = new Set<() => void>();
 const set = (change: Partial<State>) => {
@@ -268,8 +270,9 @@ export function playSong(song: Song, connected: boolean) {
   if (song.source === "spotify" && connected) return playSpotify(playRequest(song), { title: song.title, artist: "" });
   pauseSpotify();
   stopRadio();
-  set({ embed: song, track: null, error: "" });
+  set({ embed: song, playing: song.media_id, track: null, error: "" });
 }
+export const setPlaying = (id: string) => { if (state.embed && state.playing !== id) set({ playing: id }); };
 
 function pauseSpotify() {
   if (!state.track || state.track.paused) return;

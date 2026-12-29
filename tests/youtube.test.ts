@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { embedUrl } from "@/lib/music";
 import { clipRows, clipSong, duration, playlistRows, splitFound } from "@/lib/youtube";
+import { videoIdOf } from "@/lib/youtube-player";
 import { isClientId, youtubeLoginUrl } from "@/lib/youtube-account";
 
 it("mostra a duração como no YouTube", () => {
@@ -30,4 +31,9 @@ it("separa a busca por tipo e limpa os nomes", () => {
   const snippet = { title: "Tom &amp; Jerry &#39;ao vivo&#39;", channelTitle: "Dono" };
   const found = splitFound([{ id: { videoId: "v1" }, snippet }, { id: { channelId: "UC1" }, snippet }, { id: { playlistId: "PL1" }, snippet }]);
   expect(found).toMatchObject({ videos: ["v1"], channels: [{ id: "UC1", title: "Tom & Jerry 'ao vivo'" }], lists: [{ id: "PL1", note: "Dono" }] });
+});
+
+it("descobre qual vídeo da fila está tocando", () => {
+  expect(videoIdOf("https://www.youtube.com/watch?t=3&v=M7lc1UVf-VE")).toBe("M7lc1UVf-VE");
+  expect([videoIdOf("https://www.youtube.com/watch"), videoIdOf("")]).toEqual([null, null]);
 });

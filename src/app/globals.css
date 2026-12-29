@@ -745,8 +745,6 @@ dl.peep {
   --dock: 0rem;
   /* Altura da barra de música. */
   --player: 5rem;
-  /* Altura do vídeo do YouTube aberto embaixo. */
-  --video: clamp(12.5rem, 56.25vw, 15.75rem);
   /* Altura do aviso de lembrete. As telas abrem espaço para ele no fim. */
   --alert: 0rem;
 }
@@ -1008,4 +1006,8 @@ input.music-range::-moz-range-thumb {
   border: 0;
   border-radius: 50%;
   background: var(--color-accent);
+}
+/* Vídeo aberto em tela inteira: o botão de atalhos sai da frente. */
+[data-watching] .hide-watching {
+  display: none;
 }

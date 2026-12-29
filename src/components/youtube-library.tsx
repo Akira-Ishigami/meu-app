@@ -1,12 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { formatRelative, nowLocal } from "@/lib/dates";
 import { playSong, usePlayer } from "@/lib/player";
 import { clipSong, type Shelf, type YouTubeItem, type YouTubePage } from "@/lib/youtube";
+import { byDay, noVideos, onSeen, seenVideos } from "@/lib/youtube-history";
+import { ClipRow } from "./clip-row";
 import { Cover } from "./music";
 
-const TABS = { playlists: "Playlists", curtidos: "Curtidos", inscricoes: "Inscrições" } as const;
+const TABS = { playlists: "Playlists", curtidos: "Curtidos", inscricoes: "Inscrições", historico: "Histórico" } as const;
 type Tab = keyof typeof TABS;
 type Open = { shelf: "lista" | "canal"; item: YouTubeItem };
 
@@ -56,20 +59,10 @@ function useShelf(shelf: Shelf, id = "") {
 const play = (clips: YouTubeItem[], at: number) => playSong(clipSong(clips, at), false);
 
 function Clips({ clips }: { clips: YouTubeItem[] }) {
-  const { embed } = usePlayer();
+  const { embed, playing } = usePlayer();
   return (
     <ul className="grid gap-1 lg:grid-cols-2 lg:gap-x-8">
-      {clips.map((c, i) => {
-        const on = embed?.media_id === c.id;
-        return (
-          <li key={c.id + i}>
-            <button type="button" aria-current={on || undefined} onClick={() => play(clips, i)} className="press flex w-full items-center gap-3 py-2 text-left">
-              <Cover src={c.cover} className="aspect-video w-32 shrink-0 rounded-lg" />
-              <span className="min-w-0"><span className={`line-clamp-2 leading-snug break-words ${on ? "text-accent" : ""}`}>{c.title}</span><span className="mt-0.5 block truncate text-sm text-soft">{c.note}</span></span>
-            </button>
-          </li>
-        );
-      })}
+      {clips.map((c, i) => <li key={c.id + i}><ClipRow clip={c} on={embed !== null && playing === c.id} onClick={() => play(clips, i)} /></li>)}
     </ul>
   );
 }
@@ -123,7 +116,24 @@ function Results({ query, onOpen }: { query: string; onOpen: (open: Open) => voi
   );
 }
 
-function TabView({ tab, onOpen }: { tab: Tab; onOpen: (open: Open) => void }) {
+/** O que tocou por aqui, separado por dia. */
+function History() {
+  const days = byDay(useSyncExternalStore(onSeen, seenVideos, noVideos));
+  const today = nowLocal().date;
+  return (
+    <>
+      {days.map(({ day, clips }) => (
+        <section key={day} className="mb-6">
+          <h2 className="mb-1 font-display text-xl font-semibold first-letter:uppercase">{formatRelative(day, today)}</h2>
+          <Clips clips={clips} />
+        </section>
+      ))}
+      <p className="text-sm text-soft">{days.length ? "" : "Os vídeos que você tocar aqui vão aparecer nesta lista. "}Só entra o que toca pelo Meu Dia, neste aparelho: o YouTube não libera o histórico da conta para outros apps.</p>
+    </>
+  );
+}
+
+function TabView({ tab, onOpen }: { tab: Exclude<Tab, "historico">; onOpen: (open: Open) => void }) {
   const { items, foot } = useShelf(tab);
   if (tab === "curtidos") return <><PlayAll clips={items} /><Clips clips={items} />{foot}</>;
   const channels = tab === "inscricoes";
@@ -179,10 +189,10 @@ export function YouTubeLibrary() {
       <div className="my-5 flex flex-wrap gap-2">
         {(Object.keys(TABS) as Tab[]).map((key) => (
           <button key={key} type="button" aria-pressed={!query && tab === key} onClick={() => { setTab(key); if (query) go({}); }}
-            className={`press min-h-11 rounded-full px-4 ${!query && tab === key ? "bg-ink font-medium text-ground" : "bg-surface text-soft"}`}>{TABS[key]}</button>
+            className={`press min-h-11 rounded-full px-[clamp(0.6rem,3.4vw,1rem)] text-[clamp(0.8125rem,3.7vw,1rem)] ${!query && tab === key ? "bg-ink font-medium text-ground" : "bg-surface text-soft"}`}>{TABS[key]}</button>
         ))}
       </div>
-      {query ? <Results key={query} query={query} onOpen={onOpen} /> : <TabView key={tab} tab={tab} onOpen={onOpen} />}
+      {query ? <Results key={query} query={query} onOpen={onOpen} /> : tab === "historico" ? <History /> : <TabView key={tab} tab={tab} onOpen={onOpen} />}
     </div>
   );
 }
