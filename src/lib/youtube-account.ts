@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { seal, unseal } from "./secret-box";
 import { unwrap } from "./supabase/unwrap";
-import { channelRows, clipRows, playlistRows, videoRows, type Shelf, type YouTubePage } from "./youtube";
+import { channelRows, clipRows, playlistRows, splitFound, videoRows, type Shelf, type YouTubePage } from "./youtube";
 
 export const YOUTUBE_COOKIE = "md_youtube";
 export const YOUTUBE_CALLBACK = "/api/youtube/volta";
@@ -86,6 +86,8 @@ const REASON: Record<string, string> = {
   quotaExceeded: "O limite de hoje do YouTube acabou. Volta amanhã.",
   playlistNotFound: "O YouTube não deixa ver esta lista.",
 };
+/** A busca tem um limite só dela: 100 por dia, contados à parte do resto. */
+const LIMIT = ["quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded"];
 /** Conta do Google que nunca abriu o YouTube: não tem nada para mostrar. */
 const NO_CHANNEL = ["channelNotFound", "youtubeSignupRequired"];
 
@@ -105,6 +107,7 @@ export async function readYouTube(supabase: SupabaseClient, shelf: Shelf, id: st
     if (response.ok) return response.json();
     const reason = (await response.json().catch(() => null))?.error?.errors?.[0]?.reason ?? "";
     if (NO_CHANNEL.includes(reason)) return { items: [] };
+    if (path === "search" && LIMIT.includes(reason)) throw new YouTubeError("As buscas de hoje acabaram: o YouTube libera 100 por dia. Voltam de madrugada, e suas playlists continuam abrindo.");
     throw new YouTubeError(REASON[reason] ?? `O YouTube não respondeu (${response.status}${reason && ` ${reason}`}).`);
   };
   const at: Record<string, string> = page ? { pageToken: page } : {};
@@ -113,6 +116,13 @@ export async function readYouTube(supabase: SupabaseClient, shelf: Shelf, id: st
   if (shelf === "playlists") { const d = await get("playlists", { part: "snippet,contentDetails", mine: "true", ...at }); return out(d, playlistRows(d.items)); }
   if (shelf === "curtidos") { const d = await get("videos", { part: "snippet,contentDetails", myRating: "like", ...at }); return out(d, videoRows(d.items)); }
   if (shelf === "inscricoes") { const d = await get("subscriptions", { part: "snippet", mine: "true", order: "alphabetical", ...at }); return out(d, channelRows(d.items)); }
+  if (shelf === "busca") {
+    const found = await get("search", { part: "snippet", q: id, regionCode: "BR", relevanceLanguage: "pt", ...at });
+    const { videos, lists, channels } = splitFound(found.items);
+    // Dono que não deixa tocar fora do YouTube fica de fora.
+    const details = videos.length ? (await get("videos", { part: "snippet,contentDetails,status", id: videos.join(",") })).items ?? [] : [];
+    return { ...out(found, videoRows(details.filter((v: { status?: { embeddable?: boolean } }) => v.status?.embeddable !== false))), lists, channels };
+  }
   let list = id;
   if (shelf === "canal") {
     const { items } = await get("channels", { part: "contentDetails", id });

@@ -120,7 +120,7 @@ O acesso é renovado sozinho a cada hora. A autorização vale 180 dias, prazo d
 
 ### Conectar o YouTube
 
-Mostra playlists, curtidos e inscrições da conta, só para leitura. Sem conectar, o YouTube toca por link. A tela **Mais > Música > YouTube** tem os passos e o endereço de retorno.
+Mostra playlists, curtidos e inscrições da conta, só para leitura, e busca vídeos, playlists e canais. O YouTube libera 100 buscas por dia. Sem conectar, o YouTube toca por link. A tela **Mais > Música > YouTube** tem os passos e o endereço de retorno.
 
 1. No [Google Cloud](https://console.cloud.google.com/projectcreate), crie um projeto e ative a **YouTube Data API v3**.
 2. Configure a tela de login com o público **Pessoal**. Com **Externo**, publique o aplicativo: em teste, o Google encerra o acesso em 7 dias.

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { embedUrl } from "@/lib/music";
-import { clipRows, clipSong, duration, playlistRows } from "@/lib/youtube";
+import { clipRows, clipSong, duration, playlistRows, splitFound } from "@/lib/youtube";
 import { isClientId, youtubeLoginUrl } from "@/lib/youtube-account";
 
 it("mostra a duração como no YouTube", () => {
@@ -24,4 +24,10 @@ it("pede ao Google só leitura e o código de renovação", () => {
   expect(Object.fromEntries(url.searchParams)).toMatchObject({ scope: "https://www.googleapis.com/auth/youtube.readonly", access_type: "offline", prompt: "consent", redirect_uri: "https://app.exemplo/api/youtube/volta", state: "estado" });
   expect(isClientId("123-abc.apps.googleusercontent.com")).toBe(true);
   expect(isClientId("123-abc.apps.googleusercontent.com.evil.com")).toBe(false);
+});
+
+it("separa a busca por tipo e limpa os nomes", () => {
+  const snippet = { title: "Tom &amp; Jerry &#39;ao vivo&#39;", channelTitle: "Dono" };
+  const found = splitFound([{ id: { videoId: "v1" }, snippet }, { id: { channelId: "UC1" }, snippet }, { id: { playlistId: "PL1" }, snippet }]);
+  expect(found).toMatchObject({ videos: ["v1"], channels: [{ id: "UC1", title: "Tom & Jerry 'ao vivo'" }], lists: [{ id: "PL1", note: "Dono" }] });
 });

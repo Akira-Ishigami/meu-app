@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { playSong, usePlayer } from "@/lib/player";
 import { clipSong, type Shelf, type YouTubeItem, type YouTubePage } from "@/lib/youtube";
 import { Cover } from "./music";
@@ -12,7 +12,7 @@ type Open = { shelf: "lista" | "canal"; item: YouTubeItem };
 
 class Ended extends Error {}
 async function read(shelf: Shelf, id = "", page = ""): Promise<YouTubePage> {
-  const response = await fetch(`/api/youtube/dados?${new URLSearchParams({ ver: shelf, id, pagina: page })}`).catch(() => { throw new Error("Sem internet para falar com o YouTube."); });
+  const response = await fetch(`/api/youtube/dados?${new URLSearchParams({ ver: shelf, [shelf === "busca" ? "q" : "id"]: id, pagina: page })}`).catch(() => { throw new Error("Sem internet para falar com o YouTube."); });
   const data = await response.json().catch(() => null);
   if (data?.ended) throw new Ended(data.error);
   if (!response.ok || !data) throw new Error(data?.error ?? "O YouTube não respondeu. Tente de novo.");
@@ -39,18 +39,18 @@ function useShelf(shelf: Shelf, id = "") {
     setError("");
     try {
       const page = await read(shelf, id, data!.next);
-      setData((old) => ({ items: [...old!.items, ...page.items], next: page.next }));
+      setData((old) => ({ ...old!, items: [...old!.items, ...page.items], next: page.next }));
     } catch (e) { setError((e as Error).message); }
     setLoading(false);
   }
   const foot = (
     <>
       {error && <p role="alert" className="py-4 text-danger">{error}</p>}
-      {!data ? !error && <p className="py-6 text-soft">Carregando...</p> : !data.items.length && !data.next && !error && <p className="py-6 text-soft">Nada por aqui.</p>}
+      {!data ? !error && <p className="py-6 text-soft">Carregando...</p> : !data.items.length && !data.lists?.length && !data.channels?.length && !data.next && !error && <p className="py-6 text-soft">Nada por aqui.</p>}
       {data?.next && <button type="button" disabled={loading} onClick={more} className="btn mt-5 border border-line">{loading ? "Carregando..." : "Mostrar mais"}</button>}
     </>
   );
-  return { items: data?.items ?? [], foot };
+  return { items: data?.items ?? [], lists: data?.lists ?? [], channels: data?.channels ?? [], foot };
 }
 
 const play = (clips: YouTubeItem[], at: number) => playSong(clipSong(clips, at), false);
@@ -95,47 +95,94 @@ function OpenShelf({ shelf, item }: Open) {
   );
 }
 
+function Cards({ items, channels, onOpen }: { items: YouTubeItem[]; channels: boolean; onOpen: (open: Open) => void }) {
+  return (
+    <ul className={channels ? "grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6" : "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4"}>
+      {items.map((item) => (
+        <li key={item.id}>
+          <button type="button" onClick={() => onOpen({ shelf: channels ? "canal" : "lista", item })} className={`press block w-full ${channels ? "text-center" : "text-left"}`}>
+            <Cover src={item.cover} className={channels ? "mx-auto aspect-square w-full max-w-28 rounded-full" : "aspect-video w-full rounded-xl"} />
+            <span className="mt-2 line-clamp-2 leading-snug break-words">{item.title}</span>
+            {!channels && <span className="block truncate text-sm text-soft">{item.note}</span>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Results({ query, onOpen }: { query: string; onOpen: (open: Open) => void }) {
+  const { items, lists, channels, foot } = useShelf("busca", query);
+  return (
+    <>
+      {channels.length > 0 && <div className="mb-6"><Cards items={channels.slice(0, 3)} channels onOpen={onOpen} /></div>}
+      <Clips clips={items} />
+      {foot}
+      {lists.length > 0 && <><h2 className="mt-8 mb-3 font-display text-xl font-semibold">Playlists</h2><Cards items={lists} channels={false} onOpen={onOpen} /></>}
+    </>
+  );
+}
+
 function TabView({ tab, onOpen }: { tab: Tab; onOpen: (open: Open) => void }) {
   const { items, foot } = useShelf(tab);
   if (tab === "curtidos") return <><PlayAll clips={items} /><Clips clips={items} />{foot}</>;
   const channels = tab === "inscricoes";
   return (
     <>
-      <ul className={channels ? "grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6" : "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4"}>
-        {items.map((item) => (
-          <li key={item.id}>
-            <button type="button" onClick={() => onOpen({ shelf: channels ? "canal" : "lista", item })} className={`press block w-full ${channels ? "text-center" : "text-left"}`}>
-              <Cover src={item.cover} className={channels ? "mx-auto aspect-square w-full max-w-28 rounded-full" : "aspect-video w-full rounded-xl"} />
-              <span className="mt-2 line-clamp-2 leading-snug break-words">{item.title}</span>
-              {!channels && <span className="block truncate text-sm text-soft">{item.note}</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Cards items={items} channels={channels} onOpen={onOpen} />
       {foot}
     </>
   );
 }
+/** O que está na tela. Vai para o histórico: o gesto de voltar fecha a playlist e volta à busca, sem sair da Música. */
+type View = { query?: string; open?: Open };
+const RECENT = "meu-dia-youtube-buscas";
+const recentSearches = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT) ?? "[]"); } catch { return []; } };
 
 export function YouTubeLibrary() {
   const [tab, setTab] = useState<Tab>("playlists");
-  const [open, setOpen] = useState<Open>();
+  const [{ query, open }, setView] = useState<View>({});
+  const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => {
-    // O gesto de voltar do celular fecha a playlist, sem sair da Música.
-    const back = (e: PopStateEvent) => setOpen((e.state as { youtube?: Open } | null)?.youtube);
+    const back = (e: PopStateEvent) => setView((e.state as { youtube?: View } | null)?.youtube ?? {});
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
   }, []);
+  function go(view: View) {
+    history.pushState({ ...history.state, youtube: view }, "");
+    setView(view);
+    scrollTo(0, 0);
+  }
+  function find(text: string) {
+    const clean = text.replace(/\s+/g, " ").trim().slice(0, 100);
+    if (!clean) return;
+    localStorage.setItem(RECENT, JSON.stringify([clean, ...recentSearches().filter((r) => r !== clean)].slice(0, 6)));
+    setRecent([]);
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (clean !== query) go({ query: clean });
+  }
+  const onSearch = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); find(String(new FormData(event.currentTarget).get("q"))); };
+  const onOpen = (next: Open) => go({ query, open: next });
+
   if (open) return <OpenShelf key={open.item.id} {...open} />;
   return (
     <div>
-      <div className="mb-5 flex flex-wrap gap-2">
+      <form onSubmit={onSearch} role="search" className="flex gap-2">
+        <input key={query} name="q" type="search" enterKeyHint="search" maxLength={100} defaultValue={query} placeholder="Buscar música, artista ou vídeo" aria-label="Buscar no YouTube" autoComplete="off" onFocus={() => setRecent(recentSearches())} />
+        <button className="btn border border-line">Buscar</button>
+      </form>
+      {recent.length > 0 && (
+        <ul aria-label="Buscas recentes" className="mt-3 flex flex-wrap gap-2">
+          {recent.map((r) => <li key={r} className="max-w-full"><button type="button" onClick={() => find(r)} className="press min-h-10 max-w-full truncate rounded-full border border-line px-4 text-sm text-soft">{r}</button></li>)}
+        </ul>
+      )}
+      <div className="my-5 flex flex-wrap gap-2">
         {(Object.keys(TABS) as Tab[]).map((key) => (
-          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
-            className={`press min-h-11 rounded-full px-4 ${tab === key ? "bg-ink font-medium text-ground" : "bg-surface text-soft"}`}>{TABS[key]}</button>
+          <button key={key} type="button" aria-pressed={!query && tab === key} onClick={() => { setTab(key); if (query) go({}); }}
+            className={`press min-h-11 rounded-full px-4 ${!query && tab === key ? "bg-ink font-medium text-ground" : "bg-surface text-soft"}`}>{TABS[key]}</button>
         ))}
       </div>
-      <TabView key={tab} tab={tab} onOpen={(next) => { history.pushState({ ...history.state, youtube: next }, ""); setOpen(next); scrollTo(0, 0); }} />
+      {query ? <Results key={query} query={query} onOpen={onOpen} /> : <TabView key={tab} tab={tab} onOpen={onOpen} />}
     </div>
   );
 }
