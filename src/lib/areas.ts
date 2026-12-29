@@ -25,7 +25,7 @@ export const ICONS = {
 
 export type Item = { href: string; label: string; icon: string; hint?: string };
 
-/** Organização do app. O menu do computador e a tela Mais usam esta mesma lista. */
+/** Organização do app. A tela Mais usa esta ordem; o menu do computador tira os itens daqui (side-menu.tsx). */
 export const AREAS: { title: string; items: Item[] }[] = [
   {
     title: "Dia a dia",

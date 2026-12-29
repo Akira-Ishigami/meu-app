@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AREAS, ICONS, type Item } from "@/lib/areas";
+import { ICONS, type Item } from "@/lib/areas";
 import { Icon } from "./icon";
 import { QuickMenu } from "./quick-menu";
+import { SideMenu } from "./side-menu";
 
 export { Icon };
 
@@ -20,8 +21,6 @@ const TABS: Item[] = [
 export function Nav() {
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  // No menu lateral vale o endereço mais específico: Desejos fica dentro de Dinheiro.
-  const area = AREAS.flatMap((a) => a.items).filter((i) => isActive(i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   // Telas sem aba própria pertencem a "Mais".
   const tab = TABS.find((t) => isActive(t.href))?.href ?? "/mais";
 
@@ -45,25 +44,7 @@ export function Nav() {
         </ul>
       </nav>
 
-      <nav aria-label="Principal" className="fixed inset-y-0 left-0 hidden w-56 overflow-y-auto border-r border-line px-3 py-8 md:block">
-        <p className="mb-5 px-3 font-display text-lg font-semibold">Meu Dia</p>
-        {AREAS.map(({ title, items }) => (
-          <div key={title} className="mb-5">
-            <p className="px-3 pb-1 text-sm text-soft">{title}</p>
-            <ul>
-              {items.map(({ href, label, icon }) => (
-                <li key={href}>
-                  <Link href={href} aria-current={area === href ? "page" : undefined}
-                    className={`flex min-h-10 items-center gap-3 rounded-lg px-3 ${area === href ? "bg-surface text-ink" : "text-soft hover:text-ink"}`}>
-                    <Icon path={icon} className="size-5" />
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
+      <SideMenu pathname={pathname} />
 
       {pathname !== "/assistente" && !["/anotacoes/", "/biblia/", "/jogos/"].some((p) => pathname.startsWith(p)) && <QuickMenu />}
     </>
