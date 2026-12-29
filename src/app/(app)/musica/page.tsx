@@ -115,7 +115,7 @@ export default async function MusicPage({ searchParams }: PageProps<"/musica">) 
         <li>Copie os dois códigos para cá. Ao salvar, o login do Google abre sozinho.</li>
       </ol>
       <Field label="ID do cliente"><input name="client_id" required autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="....apps.googleusercontent.com" defaultValue={youtube.clientId} /></Field>
-      <Field label="Chave secreta do cliente"><input name="client_secret" type="password" required autoComplete="off" /></Field>
+      <Field label="Chave secreta do cliente">{/* Campo de senha faria o navegador preencher com o login salvo. */}<input name="client_secret" required autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="GOCSPX-..." style={{ WebkitTextSecurity: "disc" } as React.CSSProperties} /></Field>
       <p className="text-sm text-soft">A chave fica cifrada. O app só lê: não publica, não curte e não apaga nada no seu YouTube.</p>
     </FormSheet>
   );
