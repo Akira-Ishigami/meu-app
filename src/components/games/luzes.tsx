@@ -1,6 +1,6 @@
 "use client";
 
-import { newLights, pressLight, SIDE } from "@/lib/games";
+import { lightsGoal, newLights, pressLight, SIDE } from "@/lib/games";
 import { vibrate } from "../swipe";
 import { Score } from "./frame";
 import { LUZES, useSaved } from "./saved";
@@ -11,7 +11,7 @@ export function Luzes() {
   const won = lights?.every((on) => !on);
   return (
     <>
-      <Score items={[["Nível", level], ["Toques", moves]]} />
+      <Score items={[["Nível", level], ["Toques", moves], ["Dá para fazer em", lightsGoal(level)]]} />
       <div className="mx-auto grid max-w-sm gap-2" style={{ gridTemplateColumns: `repeat(${SIDE}, 1fr)` }}>
         {(lights ?? Array<boolean>(SIDE * SIDE).fill(false)).map((on, i) => (
           <button key={i} type="button" aria-pressed={on} disabled={!lights || won} aria-label={`Linha ${Math.floor(i / SIDE) + 1}, coluna ${(i % SIDE) + 1}, ${on ? "acesa" : "apagada"}`}
@@ -19,7 +19,7 @@ export function Luzes() {
             className={`aspect-square touch-manipulation rounded-xl border transition-colors ${on ? "border-accent bg-accent" : "border-line bg-surface"}`} />
         ))}
       </div>
-      <p role="status" className="mt-5 min-h-7 text-lg">{won ? `Tudo apagado em ${moves} toques` : ""}</p>
+      <p role="status" className="mt-5 min-h-7 text-lg">{won ? `Tudo apagado em ${moves} ${moves === 1 ? "toque" : "toques"}${moves <= lightsGoal(level) ? ". Perfeito!" : ""}` : ""}</p>
       {!lights ? <button type="button" className="btn btn-primary min-h-13 w-full" onClick={() => begin(level)}>Começar</button>
         : won ? <button type="button" className="btn btn-primary min-h-13 w-full" onClick={() => begin(level + 1)}>Próximo nível</button>
         : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { nextStep, stepTime } from "@/lib/games";
 import { playNote, unlockSound } from "@/lib/sound";
 import { vibrate } from "../swipe";
@@ -23,12 +23,16 @@ export function Genius() {
   const [lit, setLit] = useState<number | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const off = useRef<ReturnType<typeof setTimeout>>(undefined);
   const later = (work: () => void, ms: number) => { timers.current.push(setTimeout(work, ms)); };
 
   const flash = (pad: number, ms: number) => {
     setLit(pad);
     playNote(PAD[pad].note, ms);
-    later(() => setLit((now) => (now === pad ? null : now)), ms);
+    // A mesma cor duas vezes seguidas: o apagar da primeira não pode apagar a segunda.
+    clearTimeout(off.current);
+    off.current = setTimeout(() => setLit(null), ms);
+    timers.current.push(off.current);
   };
   /** Mostra a sequência e devolve a vez. */
   const play = (steps: number[]) => {
@@ -46,6 +50,7 @@ export function Genius() {
     if (phase !== "repetir") return;
     vibrate(10);
     if (pad !== sequence[at]) {
+      clearTimeout(off.current);
       setPhase("fim");
       setLit(sequence[at]);
       playNote(110, 700);
@@ -58,6 +63,17 @@ export function Genius() {
     save({ best: Math.max(best, sequence.length) });
     later(() => play(nextStep(sequence)), 650);
   };
+  // Saiu do app no meio da sequência: ao voltar, mostra de novo.
+  const onReturn = useEffectEvent(() => {
+    if (phase !== "ver") return;
+    if (document.visibilityState === "hidden") return timers.current.forEach(clearTimeout);
+    play(at + 1 === sequence.length && at > 0 ? nextStep(sequence) : sequence);
+  });
+  useEffect(() => {
+    const listener = () => onReturn();
+    document.addEventListener("visibilitychange", listener);
+    return () => document.removeEventListener("visibilitychange", listener);
+  }, []);
   const start = () => { unlockSound(); play(nextStep([])); };
 
   const text = { inicio: "Toque em Começar", ver: "Olhe a sequência", repetir: `Sua vez: ${at + 1} de ${sequence.length}`, fim: `Era ${PAD[lit ?? 0].name.toLowerCase()}. Você acertou ${sequence.length - 1}.` }[phase];

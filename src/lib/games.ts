@@ -12,12 +12,14 @@ export function pressLight(lights: boolean[], at: number): boolean[] {
     return distance <= 1 ? !on : on;
   });
 }
+/** Em quantos toques o nível sempre se resolve. */
+export const lightsGoal = (level: number) => Math.min(level + 2, 15);
 /** Parte de tudo apagado e toca em lugares diferentes: sempre tem solução. */
 export function newLights(level: number, random: Random = Math.random): boolean[] {
   const off = Array<boolean>(SIDE * SIDE).fill(false);
   for (;;) {
     const places = new Set<number>();
-    while (places.size < Math.min(level + 2, 15)) places.add(int(off.length, random));
+    while (places.size < lightsGoal(level)) places.add(int(off.length, random));
     const lights = [...places].reduce(pressLight, off);
     if (lights.some(Boolean)) return lights;
   }

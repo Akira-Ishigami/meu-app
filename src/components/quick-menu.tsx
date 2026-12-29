@@ -38,7 +38,7 @@ export function QuickMenu() {
         )}
         <button type="button" aria-label="Atalhos" aria-expanded={open} aria-controls="atalhos" onClick={() => setOpen(!open)}
           className="press grid size-12 place-items-center rounded-full border border-line bg-raised text-ink shadow-lg shadow-black/40">
-          <Icon path={open ? "M6 6l12 12M18 6 6 18" : ICONS.assistente} className="size-5" />
+          <span className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}><Icon path="M5 15l7-7 7 7" className="size-6" /></span>
         </button>
       </div>
     </div>

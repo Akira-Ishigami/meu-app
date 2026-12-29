@@ -11,16 +11,16 @@ const TILE: Record<number, string> = { 2: "#3a3d3a", 4: "#4d4a3c", 8: "#7a5a26",
 const MIN = 24;
 
 export function Jogo2048() {
-  const [{ best, score, cells }, save] = useSaved("2048", JOGO_2048);
+  const [{ best, score, cells, before }, save] = useSaved("2048", JOGO_2048);
   const from = useRef<{ x: number; y: number } | null>(null);
   const stuck = Boolean(cells && isStuck(cells));
-  const start = () => save({ score: 0, cells: newGrid() });
+  const start = () => save({ score: 0, cells: newGrid(), before: null });
   const move = (to: Direction) => {
     if (!cells) return;
     const next = slide(cells, to);
     if (!next.moved) return;
     vibrate(6);
-    save({ cells: addTile(next.cells), score: score + next.points, best: Math.max(best, score + next.points) });
+    save({ before: { cells, score }, cells: addTile(next.cells), score: score + next.points, best: Math.max(best, score + next.points) });
   };
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const to = KEYS[event.key];
@@ -39,11 +39,14 @@ export function Jogo2048() {
       <Score items={[["Pontos", score.toLocaleString("pt-BR")], ["Recorde", best.toLocaleString("pt-BR")]]} />
       <div data-tabuleiro className="mx-auto grid max-w-sm touch-none grid-cols-4 gap-2 rounded-2xl bg-surface p-2 select-none"
         onPointerDown={(e) => { from.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerUp={(e) => {
+        onPointerUp={() => { from.current = null; }}
+        onPointerCancel={() => { from.current = null; }}
+        onPointerMove={(e) => {
+          // Anda assim que o gesto fica claro, sem esperar soltar o dedo.
           if (!from.current) return;
           const [x, y] = [e.clientX - from.current.x, e.clientY - from.current.y];
-          from.current = null;
           if (Math.max(Math.abs(x), Math.abs(y)) < MIN) return;
+          from.current = null;
           move(Math.abs(x) > Math.abs(y) ? (x > 0 ? "direita" : "esquerda") : y > 0 ? "baixo" : "cima");
         }}>
         {(cells ?? JOGO_VAZIO).map((v, i) => (
@@ -52,6 +55,7 @@ export function Jogo2048() {
         ))}
       </div>
       <p role="status" className="mt-5 min-h-7 text-lg">{stuck ? `Acabou o espaço. Fez ${score.toLocaleString("pt-BR")} pontos.` : cells?.some((v) => v >= 2048) ? "Chegou no 2048. Pode continuar." : ""}</p>
+      {before && <button type="button" className="btn mb-2 min-h-13 w-full border border-line" onClick={() => save({ ...before, before: null })}>Desfazer a última</button>}
       <button type="button" className={`btn min-h-13 w-full ${!cells || stuck ? "btn-primary" : "border border-line"}`}
         onClick={() => { if (!cells || stuck || confirm("Começar outra partida? Os pontos desta se perdem.")) start(); }}>{!cells ? "Começar" : stuck ? "Jogar de novo" : "Nova partida"}</button>
     </>

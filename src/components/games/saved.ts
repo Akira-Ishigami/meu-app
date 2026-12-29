@@ -22,6 +22,6 @@ export function useSaved<T extends object>(name: string, start: T): [T, (change:
 }
 
 export const GENIUS = { best: 0 };
-export const SENHA = { best: 0, wins: 0 };
+export const SENHA = { best: 0, wins: 0, secret: null as number[] | null, guesses: [] as number[][], guess: [] as number[] };
 export const LUZES = { level: 1, moves: 0, start: null as boolean[] | null, lights: null as boolean[] | null };
-export const JOGO_2048 = { best: 0, score: 0, cells: null as number[] | null };
+export const JOGO_2048 = { best: 0, score: 0, cells: null as number[] | null, before: null as { cells: number[]; score: number } | null };
