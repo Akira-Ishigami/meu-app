@@ -8,7 +8,7 @@ import { MusicHub } from "@/components/music-hub";
 import { RadioPanel } from "@/components/radio-panel";
 import { SpotifyLogin, YouTubeLogin } from "@/components/spotify-login";
 import { SpotifyLibrary } from "@/components/spotify-library";
-import { YouTubeLibrary } from "@/components/youtube-library";
+import { YouTubeContinue, YouTubeLibrary } from "@/components/youtube-library";
 import { Field, PageHeader, Section } from "@/components/ui";
 import { disconnectSpotify, disconnectYouTube } from "@/lib/actions/me";
 import { kindLabel, SOURCES, type Song, type Source } from "@/lib/music";
@@ -143,7 +143,7 @@ export default async function MusicPage({ searchParams }: PageProps<"/musica">) 
 
       <SpotifyLogin clientId={clientId} renew={renew && !result} />
       <YouTubeLogin clientId={youtube.clientId} />
-      <MusicHub panels={{ spotify: <>{library}{saved("spotify")}{leave}</>, youtube: <>{youtubeLibrary}{saved("youtube")}{youtubeLeave}</>, radio: <RadioPanel /> }} />
+      <MusicHub panels={{ spotify: <>{library}{saved("spotify")}{leave}</>, youtube: <><YouTubeContinue />{youtubeLibrary}{saved("youtube")}{youtubeLeave}</>, radio: <RadioPanel /> }} />
     </>
   );
 }

@@ -2,11 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { embedUrl, kindLabel, songUrl, type Song } from "@/lib/music";
+import { clock, embedUrl, kindLabel, songUrl, type Song } from "@/lib/music";
 import { closePlayer, playSong, setPlaying, usePlayer } from "@/lib/player";
 import { clipSong } from "@/lib/youtube";
-import { markSeen } from "@/lib/youtube-history";
-import { watchFrame, type YTPlayer } from "@/lib/youtube-player";
+import { flushSeen, markSeen, resumeAt, savePosition, seenVideo } from "@/lib/youtube-history";
+import { watchFrame, whereIs, type YTPlayer } from "@/lib/youtube-player";
 import { ClipRow } from "./clip-row";
 
 /** Canto da tela: o de baixo à direita deixa livre o botão de atalhos do celular. */
@@ -35,6 +35,11 @@ export function VideoPlayer({ video }: { video: Song }) {
   const [corner, setCorner] = useState<Corner>(() => (innerWidth < 768 ? "baixo-esquerda" : "baixo-direita"));
   const [seen, setSeen] = useState({ path, video });
   const { playing } = usePlayer();
+  // Lido uma vez só: se o endereço da moldura mudasse, o vídeo recomeçaria.
+  const [start] = useState(() => (video.kind === "video" ? resumeAt(seenVideo(video.media_id), video.resume) : 0));
+  const [resumed, setResumed] = useState({ id: video.media_id, at: start });
+  const current = useRef(video.media_id);
+  const noted = useRef("");
   const frame = useRef<HTMLIFrameElement>(null);
   const player = useRef<YTPlayer>(null);
   const box = useRef<HTMLElement>(null);
@@ -44,10 +49,40 @@ export function VideoPlayer({ video }: { video: Song }) {
   // Escolheu um vídeo na lista: ele abre grande.
   if (seen.path !== path || seen.video !== video) { setSeen({ path, video }); setMini(seen.path !== path); }
 
+  // A fila anda sozinha: o que toca agora pode não ser o vídeo escolhido.
+  const clips = [video.clip ?? { id: video.media_id, title: video.title, note: "", cover: `https://i.ytimg.com/vi/${video.media_id}/mqdefault.jpg` }, ...(video.queue ?? [])];
+  const at = Math.max(clips.findIndex((c) => c.id === playing), 0);
+  const now = clips[at];
+
+  const onVideo = useEffectEvent((id: string) => {
+    if (current.current !== id) {
+      current.current = id;
+      const at = clips.some((c) => c.id === id) ? resumeAt(seenVideo(id)) : 0;
+      if (at) player.current?.seekTo(at, true);
+      setResumed({ id, at });
+    }
+    setPlaying(id);
+  });
+  function savePlace() {
+    const place = player.current && whereIs(player.current);
+    const clip = place && video.kind === "video" && clips.find((c) => c.id === place.id);
+    // Nos primeiros segundos ainda vale a posição guardada. Parado aqui, não apaga o avanço feito em outro aparelho.
+    if (!clip || place.position < 5 || noted.current === `${place.id} ${place.position}`) return;
+    noted.current = `${place.id} ${place.position}`;
+    savePosition(clip, place.position, place.length);
+  }
+  const note = useEffectEvent(savePlace);
+  useEffect(() => {
+    const timer = setInterval(() => note(), 5000);
+    const leave = () => { if (document.visibilityState === "hidden") { note(); flushSeen(); } };
+    document.addEventListener("visibilitychange", leave);
+    addEventListener("pagehide", flushSeen);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", leave); removeEventListener("pagehide", flushSeen); flushSeen(); };
+  }, []);
   useEffect(() => {
     // O vídeo cobre a tela ou flutua: nunca empurra o resto.
     document.documentElement.style.setProperty("--dock", "0rem");
-    return watchFrame(frame.current!, (p) => { player.current = p; }, setPlaying);
+    return watchFrame(frame.current!, (p) => { player.current = p; }, (id) => onVideo(id), () => { note(); flushSeen(); });
   }, []);
   useEffect(() => {
     if (mini) return;
@@ -66,24 +101,21 @@ export function VideoPlayer({ video }: { video: Song }) {
   }, [mini]);
   const minimize = () => (history.state?.video ? history.back() : setMini(true));
   function close() {
+    savePlace();
     if (!mini && history.state?.video) history.back();
     closePlayer();
   }
 
-  // A fila anda sozinha: o que toca agora pode não ser o vídeo escolhido.
-  const clips = [video.clip ?? { id: video.media_id, title: video.title, note: "", cover: `https://i.ytimg.com/vi/${video.media_id}/mqdefault.jpg` }, ...(video.queue ?? [])];
-  const at = Math.max(clips.findIndex((c) => c.id === playing), 0);
-  const now = clips[at];
   // Da playlist aberta por link não se sabe o nome de cada vídeo: ela fica fora do histórico.
-  const seenNow = useEffectEvent(() => { if (video.kind === "video") markSeen(now); });
+  const seenNow = useEffectEvent(() => { if (video.kind === "video") markSeen(now, clips.slice(at + 1)); });
   useEffect(() => seenNow(), [now.id]);
   function jump(to: number) {
+    savePlace();
     const place = player.current?.getPlaylist()?.indexOf(clips[to].id) ?? -1;
     if (place >= 0) player.current!.playVideoAt(place);
     else playSong(clipSong(clips, to), false);
     box.current?.scrollTo({ top: 0 });
   }
-
 
   const shift = (x: number, y: number) => { if (box.current) box.current.style.transform = x || y ? `translate(${x}px, ${y}px)` : ""; };
   function down(event: PointerEvent<HTMLButtonElement>) {
@@ -133,13 +165,17 @@ export function VideoPlayer({ video }: { video: Song }) {
           <button type="button" aria-label="Fechar o vídeo" onClick={close} className={BUTTON}><Glyph icon="close" /></button>
         </div>
         {/* O YouTube pede pelo menos 200 por 200 pontos. A API lê este endereço para saber qual da fila está tocando. */}
-        <iframe ref={frame} title={`${kindLabel(video)}: ${video.title}`} src={`${embedUrl(video)}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`} referrerPolicy="strict-origin-when-cross-origin"
+        <iframe ref={frame} title={`${kindLabel(video)}: ${video.title}`} src={`${embedUrl(video)}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${start ? `&start=${start}` : ""}`} referrerPolicy="strict-origin-when-cross-origin"
           className={`block w-full bg-black ${mini ? "h-50 xl:aspect-video xl:h-auto" : "aspect-video max-h-[calc(100dvh-13rem)] min-h-50 lg:rounded-xl"}`} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
       </div>
       {large && (
         <div className="border-b border-line px-4 py-4 lg:border-0 lg:px-0">
           <h2 className="font-display text-xl leading-snug font-semibold text-balance break-words lg:text-2xl">{now.title}</h2>
           <p className="mt-1 text-soft">{now.note || kindLabel(video)}</p>
+          {resumed.id === now.id && resumed.at > 0 && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-soft">Continuando de {clock(resumed.at * 1000)}
+              <button type="button" onClick={() => { player.current?.seekTo(0, true); setResumed({ id: now.id, at: 0 }); }} className="press min-h-11 text-ink underline underline-offset-4">Ver do começo</button></p>
+          )}
         </div>
       )}
       {large && at < clips.length - 1 && (

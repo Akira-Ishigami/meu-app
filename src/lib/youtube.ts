@@ -7,6 +7,9 @@ export type YouTubeItem = Clip;
 /** `lists` e `channels` só vêm na busca. */
 export type YouTubePage = { items: YouTubeItem[]; next?: string; lists?: YouTubeItem[]; channels?: YouTubeItem[] };
 
+/** Quantos vídeos o histórico mostra. */
+export const MAX_SEEN = 100;
+
 type Thumbs = Record<string, { url: string }> | undefined;
 type Snippet = { title: string; channelTitle?: string; videoOwnerChannelTitle?: string; thumbnails?: Thumbs; resourceId?: { videoId?: string; channelId?: string } };
 type Raw = { id: string; snippet: Snippet; contentDetails?: { itemCount?: number; duration?: string }; status?: { embeddable?: boolean } };

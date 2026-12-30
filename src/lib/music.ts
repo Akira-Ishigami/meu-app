@@ -8,7 +8,7 @@ export const SOURCES = {
 export type Source = keyof typeof SOURCES;
 /** Um vídeo do YouTube em uma lista. */
 export type Clip = { id: string; title: string; note: string; cover?: string; time?: string };
-export type Song = { id: string; title: string; source: Source; kind: SongKind; media_id: string; /** O vídeo do YouTube como estava na lista. */ clip?: Clip; /** Vídeos que tocam depois deste. */ queue?: Clip[] };
+export type Song = { id: string; title: string; source: Source; kind: SongKind; media_id: string; /** O vídeo do YouTube como estava na lista. */ clip?: Clip; /** Vídeos que tocam depois deste. */ queue?: Clip[]; /** Continua de onde parou, mesmo sendo curto. */ resume?: boolean };
 type Media = Pick<Song, "source" | "kind" | "media_id">;
 
 export const kindLabel = (s: Media) => `${KINDS[s.kind]} ${SOURCES[s.source].of}`;
@@ -52,7 +52,10 @@ export const titleUrl = (s: Media) => OEMBED[s.source] + encodeURIComponent(song
 /** Altura do tocador de cada serviço. O YouTube exige pelo menos 200 por 200. */
 export const embedHeight = (s: Media) => (s.source === "youtube" ? 200 : 80);
 
-export const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+export function clock(ms: number): string {
+  const [hours, minutes, seconds] = [Math.floor(ms / 3_600_000), Math.floor(ms / 60_000) % 60, String(Math.floor(ms / 1000) % 60).padStart(2, "0")];
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
+}
 
 export type PlayRequest = { context_uri: string; offset?: { position: number } } | { uris: string[]; offset?: { position: number } };
 export const playRequest = (s: Media): PlayRequest => {

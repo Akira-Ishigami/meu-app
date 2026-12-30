@@ -6,7 +6,7 @@ import { beforeAll, expect, it } from "vitest";
 const A = "00000000-0000-0000-0000-00000000000a";
 const B = "00000000-0000-0000-0000-00000000000b";
 const TABLES = ["tasks", "notes", "reading_plans", "reading_plan_days", "reminders", "reminder_completions", "passkeys", "photos", "expenses", "incomes", "category_limits",
-  "finance_settings", "bills", "bill_payments", "events", "places", "lists", "list_items", "chat_messages", "bible_places", "bible_marks", "wishes", "capture_keys", "notices", "profiles", "songs", "alarms", "notify_settings", "spotify_accounts", "youtube_accounts", "emails", "claude_accounts", "push_subscriptions", "calendar_keys"];
+  "finance_settings", "bills", "bill_payments", "events", "places", "lists", "list_items", "chat_messages", "bible_places", "bible_marks", "wishes", "capture_keys", "notices", "profiles", "songs", "alarms", "notify_settings", "spotify_accounts", "youtube_accounts", "emails", "claude_accounts", "push_subscriptions", "calendar_keys", "video_history"];
 let db: PGlite;
 
 const as = async (user: string) =>

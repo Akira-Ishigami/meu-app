@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { formatRelative, nowLocal } from "@/lib/dates";
 import { playSong, usePlayer } from "@/lib/player";
 import { clipSong, type Shelf, type YouTubeItem, type YouTubePage } from "@/lib/youtube";
-import { byDay, noVideos, onSeen, seenVideos } from "@/lib/youtube-history";
+import { clock } from "@/lib/music";
+import { byDay, clipOf, lastUnfinished, resumeAt, syncSeen, useSeen } from "@/lib/youtube-history";
 import { ClipRow } from "./clip-row";
 import { Cover } from "./music";
 
@@ -116,19 +117,39 @@ function Results({ query, onOpen }: { query: string; onOpen: (open: Open) => voi
   );
 }
 
-/** O que tocou por aqui, separado por dia. */
+/** O último vídeo que ficou pela metade, neste ou em outro aparelho, com a fila que vinha depois. */
+export function YouTubeContinue() {
+  const { embed } = usePlayer();
+  const last = lastUnfinished(useSeen());
+  useEffect(() => {
+    const sync = () => { if (document.visibilityState === "visible") void syncSeen(); };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+  if (!last || embed?.source === "youtube") return null;
+  const clip = clipOf(last);
+  return (
+    <section className="mb-6 rounded-2xl bg-surface px-4 pt-3 pb-2">
+      <h2 className="font-medium">Continuar de onde parou</h2>
+      <ClipRow clip={{ ...clip, note: `Parou em ${clock(resumeAt(last, true) * 1000)}` }} onClick={() => playSong({ ...clipSong([clip, ...(last.queue ?? [])], 0), resume: true }, false)} />
+    </section>
+  );
+}
+
+/** O que tocou pelo app, separado por dia. */
 function History() {
-  const days = byDay(useSyncExternalStore(onSeen, seenVideos, noVideos));
+  const days = byDay(useSeen());
   const today = nowLocal().date;
   return (
     <>
       {days.map(({ day, clips }) => (
         <section key={day} className="mb-6">
           <h2 className="mb-1 font-display text-xl font-semibold first-letter:uppercase">{formatRelative(day, today)}</h2>
-          <Clips clips={clips} />
+          <Clips clips={clips.map(clipOf)} />
         </section>
       ))}
-      <p className="text-sm text-soft">{days.length ? "" : "Os vídeos que você tocar aqui vão aparecer nesta lista. "}Só entra o que toca pelo Meu Dia, neste aparelho: o YouTube não libera o histórico da conta para outros apps.</p>
+      <p className="text-sm text-soft">{days.length ? "" : "Os vídeos que você tocar aqui vão aparecer nesta lista. "}Só entra o que toca pelo Meu Dia, em qualquer aparelho seu: o YouTube não libera o histórico da conta para outros apps.</p>
     </>
   );
 }
