@@ -45,7 +45,7 @@ export default async function ChapterPage(props: Props) {
   return (
     <>
       <PageHeader title={title}><Link href="/biblia" className="btn btn-quiet border border-line">Livros</Link></PageHeader>
-      <div className="overflow-x-clip">
+      <div className="-mx-5 overflow-x-clip px-3 md:px-5">
         <SwipeNav previous={href(previous)} next={href(next)} top>
           <BibleReader key={title} title={title} book={book} chapter={chapter} heading={t} verses={v} marked={(unwrap(markResult) ?? []).map((m) => m.verse)} />
         </SwipeNav>

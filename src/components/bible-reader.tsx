@@ -115,14 +115,14 @@ export function BibleReader({ title, book, chapter, heading, verses, marked }: {
   };
 
   return (
-    <div className="reading bg-ground">
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <div>
+      <div className="mb-4 flex items-center justify-between gap-3 px-2 md:px-0">
         <p className="text-sm text-soft">Toque no versículo para marcar ou copiar.</p>
         <button type="button" className="btn btn-quiet shrink-0 border border-line px-3" aria-expanded={choosing} aria-controls="aparencia" onClick={() => setChoosing(!choosing)}>{choosing ? "Pronto" : "Página e letra"}</button>
       </div>
       {choosing && <LookPanel size={size} />}
       {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
-      <div style={{ fontSize: `${SIZES[size]}rem` }} className="read-font leading-[1.7]">
+      <div style={{ fontSize: `${SIZES[size]}rem` }} className="reading read-font leading-[1.7]">
         {heading && <p className="mb-3 text-[0.9em] text-soft italic">{heading}</p>}
         <ol>
           {verses.map((text, i) => {

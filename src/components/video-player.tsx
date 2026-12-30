@@ -32,7 +32,7 @@ const BUTTON = "press grid size-10 shrink-0 place-items-center rounded-full text
 export function VideoPlayer({ video }: { video: Song }) {
   const path = usePathname();
   const [mini, setMini] = useState(false);
-  const [corner, setCorner] = useState<Corner>("baixo-esquerda");
+  const [corner, setCorner] = useState<Corner>(() => (innerWidth < 768 ? "baixo-esquerda" : "baixo-direita"));
   const [seen, setSeen] = useState({ path, video });
   const { playing } = usePlayer();
   const frame = useRef<HTMLIFrameElement>(null);
@@ -115,8 +115,8 @@ export function VideoPlayer({ video }: { video: Song }) {
 
   const large = !mini;
   return (
-    <section ref={box} aria-label="Vídeo tocando" data-mini={mini}
-      className={mini ? `fixed z-15 w-60 h-60.5 overflow-hidden rounded-xl border border-line bg-raised shadow-xl shadow-black/60 ${CORNERS[corner]}`
+    <section ref={box} aria-label="Vídeo tocando" data-mini={mini} data-side={mini ? corner.split("-")[1] : undefined}
+      className={mini ? `fixed z-15 h-60.5 w-60 overflow-hidden rounded-xl border border-line bg-raised shadow-xl shadow-black/60 xl:h-auto xl:w-92 ${CORNERS[corner]}`
         : "watch fixed inset-x-0 top-0 bottom-[calc(3.8125rem+env(safe-area-inset-bottom))] z-15 overflow-y-auto overscroll-contain bg-ground pb-[calc(1.5rem+var(--alert))] md:bottom-0 md:left-56 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:px-6 xl:grid-cols-[minmax(0,1fr)_24rem]"}>
       <div className={large ? "sticky top-0 z-1 bg-ground pt-[env(safe-area-inset-top)] lg:static" : ""}>
         <div className={`flex items-center ${mini ? "h-10" : "h-12 justify-end px-1 lg:px-0"}`}>
@@ -134,7 +134,7 @@ export function VideoPlayer({ video }: { video: Song }) {
         </div>
         {/* O YouTube pede pelo menos 200 por 200 pontos. A API lê este endereço para saber qual da fila está tocando. */}
         <iframe ref={frame} title={`${kindLabel(video)}: ${video.title}`} src={`${embedUrl(video)}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`} referrerPolicy="strict-origin-when-cross-origin"
-          className={`block w-full bg-black ${mini ? "h-50" : "aspect-video max-h-[calc(100dvh-13rem)] min-h-50 lg:rounded-xl"}`} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+          className={`block w-full bg-black ${mini ? "h-50 xl:aspect-video xl:h-auto" : "aspect-video max-h-[calc(100dvh-13rem)] min-h-50 lg:rounded-xl"}`} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
       </div>
       {large && (
         <div className="border-b border-line px-4 py-4 lg:border-0 lg:px-0">
