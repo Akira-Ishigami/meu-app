@@ -4,7 +4,8 @@ import { ActionButton } from "@/components/actions";
 import { FormSheet } from "@/components/form-sheet";
 import { MoneyTabs } from "@/components/money-tabs";
 import { List, PageHeader, Section } from "@/components/ui";
-import { WishFields, WishShelf } from "@/components/wish-shelf";
+import { StoreButton, WishFields, WishFromStore } from "@/components/wish-fields";
+import { WishShelf } from "@/components/wish-shelf";
 import { EyeButton, Secret } from "@/components/year-income";
 import { formatRelative, nowLocal } from "@/lib/dates";
 import { loadFinance } from "@/lib/finance-data";
@@ -28,6 +29,7 @@ export default async function WishesPage() {
       <PageHeader title="Desejos">
         <FormSheet title="Novo desejo" trigger="Novo" action={act("saveWish", null)}><WishFields /></FormSheet>
       </PageHeader>
+      <WishFromStore />
       <MoneyTabs current="/gastos/desejos" />
 
       {wanted.length ? (
@@ -50,6 +52,8 @@ export default async function WishesPage() {
           <FormSheet title="Novo desejo" trigger="Anotar o primeiro" action={act("saveWish", null)}><WishFields /></FormSheet>
         </div>
       )}
+
+      <StoreButton />
 
       {bought.length > 0 && (
         <Section title="Já comprei">

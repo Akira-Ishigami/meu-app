@@ -1,7 +1,7 @@
 const MAX_SIDE = 1568;
 
 /** Reduz a foto no próprio aparelho e devolve em base64 (data URL). */
-export async function compressPhoto(file: File): Promise<string> {
+export async function compressPhoto(file: Blob): Promise<string> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");

@@ -9,14 +9,16 @@ type Props = {
   trigger: ReactNode;
   triggerClassName?: string;
   action: Act;
+  /** Já abre ao aparecer. */
+  startOpen?: boolean;
   children: ReactNode;
 };
 
 const CONNECTION_ERROR = "Sem resposta do servidor. Verifique a conexão e tente de novo.";
 
 /** Botão que abre um formulário em painel. Em caso de erro, mantém o que foi digitado. */
-export function FormSheet({ title, trigger, triggerClassName, action, children }: Props) {
-  const [open, setOpen] = useState(false);
+export function FormSheet({ title, trigger, triggerClassName, action, startOpen = false, children }: Props) {
+  const [open, setOpen] = useState(startOpen);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);

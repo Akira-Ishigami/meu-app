@@ -4,8 +4,8 @@ import { useState } from "react";
 import { compressPhoto, PHOTO_ERROR } from "@/lib/compress";
 
 /** Campo de foto para formulários. Envia a imagem em base64 no campo "photo". */
-export function PhotoInput({ label, photoId }: { label: string; photoId?: string | null }) {
-  const [photo, setPhoto] = useState("");
+export function PhotoInput({ label, photoId, start = "" }: { label: string; photoId?: string | null; /** Foto já escolhida, em base64. */ start?: string }) {
+  const [photo, setPhoto] = useState(start);
   const [error, setError] = useState<string>();
   const source = photo || (photoId ? `/api/fotos/${photoId}` : "");
   return (

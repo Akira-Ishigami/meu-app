@@ -71,6 +71,7 @@ A tela de autorização só aceita pedidos de `claude.ai` e `claude.com`. O bloq
 
 Os dois prazos ficam em `src/lib/lock-config.ts`.
 
+- **Desejo pelo link:** ao colar o link da loja, o app busca nome, preço e foto (`src/lib/product.ts`). Lojas que barram robôs só rendem o nome; no computador, o botão "Guardar no Meu Dia", no fim da tela Desejos, vai para a barra de favoritos e lê a página pelo próprio navegador.
 - **Olho mágico:** em Hoje, Dinheiro e Desejos, os valores ficam escondidos até você tocar no olho. Após 5 minutos parado ou ao reabrir o app, escondem de novo. É só visual: o valor continua na página.
 
 - **Gastos automáticos:** a chave usada pelo iPhone só cria lançamentos, não lê nada. O banco guarda apenas o SHA-256 dela, e o texto dos avisos ignorados não é guardado.

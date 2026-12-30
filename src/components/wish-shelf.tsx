@@ -4,63 +4,44 @@ import { diffDays, nowLocal } from "@/lib/dates";
 import { CATEGORY_LABEL } from "@/lib/finance";
 import { formatMoney } from "@/lib/money";
 import { act } from "@/lib/offline/act";
+import { storeName } from "@/lib/product";
 import { fitText, monthsToBuy, type Wish } from "@/lib/wishes";
 import { ActionButton } from "./actions";
 import { FormSheet } from "./form-sheet";
-import { CategorySelect, MethodSelect, MoneyField } from "./money-fields";
-import { PhotoInput } from "./photo-input";
+import { MethodSelect, MoneyField } from "./money-fields";
 import { Sheet } from "./sheet";
 import { Field } from "./ui";
+import { PRIORITY, WishFields } from "./wish-fields";
 import { Secret, SecretText } from "./year-income";
 
-const PRIORITY = { alta: "Quero muito", media: "Quero", baixa: "Um dia, quem sabe" };
-
-export function WishFields({ wish }: { wish?: Wish }) {
-  return (
-    <>
-      <Field label="O que você quer comprar"><input name="name" required maxLength={200} placeholder="Fone, tênis, geladeira" defaultValue={wish?.name} autoFocus={!wish} /></Field>
-      <div className="grid grid-cols-2 gap-4">
-        <MoneyField name="price_cents" label="Preço, se souber (R$)" cents={wish?.price_cents} />
-        <Field label="O quanto quer">
-          <select name="priority" defaultValue={wish?.priority ?? "media"}>
-            {Object.entries(PRIORITY).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </Field>
-      </div>
-      <Field label="Categoria do gasto"><CategorySelect value={wish?.category ?? "compras"} /></Field>
-      <Field label="Link da loja (opcional)"><input name="link" inputMode="url" autoCapitalize="off" maxLength={2000} placeholder="loja.com.br/produto" defaultValue={wish?.link} /></Field>
-      <PhotoInput label="Adicionar foto" photoId={wish?.photo_id} />
-    </>
-  );
-}
-
-function Picture({ wish: w, className }: { wish: Wish; className: string }) {
+/** Na lista, corta para preencher o quadrado. `full` mostra a foto inteira. */
+function Picture({ wish: w, className, full }: { wish: Wish; className: string; full?: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element -- foto privada, sem otimização no servidor
-  if (w.photo_id) return <img src={`/api/fotos/${w.photo_id}`} alt="" loading="lazy" className={`${className} w-full bg-raised object-cover`} />;
-  return <span aria-hidden className={`${className} grid w-full place-items-center bg-raised font-display text-6xl font-semibold text-accent-dim uppercase`}>{[...w.name.trim()][0]}</span>;
+  if (w.photo_id) return <img src={`/api/fotos/${w.photo_id}`} alt="" loading="lazy" className={`${className} ${full ? "bg-white object-contain" : "bg-raised object-cover"}`} />;
+  return <span aria-hidden className={`${className} grid place-items-center bg-raised font-display font-semibold text-accent-dim uppercase`}>{[...w.name.trim()][0]}</span>;
 }
 
 const Price = ({ cents }: { cents: number | null }) => (cents ? <Secret>{formatMoney(cents)}</Secret> : <span className="text-soft">Sem preço</span>);
 
-function WishCard({ wish: w, available, today, wide }: { wish: Wish; available: number | null; today: string; wide: boolean }) {
+function WishCard({ wish: w, available, today }: { wish: Wish; available: number | null; today: string }) {
   const fit = fitText(w.price_cents, available);
   const months = monthsToBuy(w.price_cents, available);
   const days = diffDays(nowLocal(new Date(w.created_at)).date, today);
   const badge = fit && (fit.ok ? "Cabe no mês" : months ? `Uns ${months} meses juntando` : "Não cabe no mês");
   return (
-    <li className={wide ? "col-span-2" : ""}>
-      <Sheet title={w.name} triggerClassName="press block h-full w-full overflow-hidden rounded-2xl bg-surface text-left" trigger={
+    <li>
+      <Sheet title={w.name} triggerClassName="press flex w-full items-center gap-4 rounded-2xl bg-surface p-3 text-left" trigger={
         <>
-          <Picture wish={w} className={wide ? "aspect-[2/1]" : "aspect-square"} />
-          <span className="block p-3">
-            {wide && <span className="block text-sm text-accent">O que você mais quer</span>}
-            <span className={`font-display leading-tight font-semibold break-words ${wide ? "block text-2xl" : "line-clamp-2 text-lg"}`}>{w.name}</span>
-            <span className="mt-1 block tabular-nums"><Price cents={w.price_cents} /></span>
-            {badge && <span className={`mt-1 block text-sm ${fit.ok ? "text-earned-ink" : "text-soft"}`}>{badge}</span>}
+          <Picture wish={w} className="size-24 shrink-0 rounded-xl text-4xl sm:size-28" />
+          <span className="min-w-0 flex-1">
+            <span className="line-clamp-2 leading-snug font-medium break-words">{w.name}</span>
+            <span className="mt-1 block font-display text-xl font-semibold tabular-nums"><Price cents={w.price_cents} /></span>
+            {badge && <span className={`mt-0.5 block text-sm ${fit.ok ? "text-earned-ink" : "text-soft"}`}>{badge}</span>}
+            {w.link && <span className="mt-0.5 block truncate text-sm text-soft">{storeName(w.link)}</span>}
           </span>
         </>
       }>
-        <div className="-mx-5 -mt-5 mb-5"><Picture wish={w} className="max-h-72 min-h-40" /></div>
+        <div className="-mx-5 -mt-5 mb-5">{w.photo_id ? <Picture wish={w} className="max-h-72 min-h-40 w-full" full /> : <Picture wish={w} className="min-h-40 w-full text-6xl" />}</div>
         <p className="text-sm text-soft">{PRIORITY[w.priority]}, {CATEGORY_LABEL[w.category].toLowerCase()}</p>
         <h2 className="mt-1 font-display text-2xl font-semibold break-words">{w.name}</h2>
         <p className="mt-1 text-xl tabular-nums"><Price cents={w.price_cents} /></p>
@@ -85,11 +66,17 @@ function WishCard({ wish: w, available, today, wide }: { wish: Wish; available: 
   );
 }
 
-/** Vitrine: o mais desejado em destaque e os outros lado a lado. */
+/** Do que mais quer ao que pode esperar. Os títulos só aparecem quando há mais de um grupo. */
 export function WishShelf({ wishes, available, today }: { wishes: Wish[]; available: number | null; today: string }) {
+  const groups = (["alta", "media", "baixa"] as const).map((priority) => ({ priority, list: wishes.filter((w) => w.priority === priority) })).filter((g) => g.list.length);
   return (
-    <ul className="rise grid grid-cols-2 gap-3">
-      {wishes.map((w, i) => <WishCard key={w.id} wish={w} available={available} today={today} wide={i === 0 && (w.priority === "alta" || wishes.length % 2 === 1)} />)}
-    </ul>
+    <div className="rise grid gap-6">
+      {groups.map(({ priority, list }) => (
+        <section key={priority} aria-label={PRIORITY[priority]}>
+          {groups.length > 1 && <h2 className="mb-2 font-medium text-soft">{PRIORITY[priority]}</h2>}
+          <ul className="grid gap-3">{list.map((w) => <WishCard key={w.id} wish={w} available={available} today={today} />)}</ul>
+        </section>
+      ))}
+    </div>
   );
 }
