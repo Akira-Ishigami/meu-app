@@ -14,10 +14,15 @@ export function speechText(before: string, said: string): string {
   let text = said.replace(/\s+/g, " ").trim();
   for (const [word, sign] of SPOKEN) text = text.replace(word, sign);
   if (!text) return "";
+  // "senhor, vírgula," e "amém. ponto final." ficam com um sinal só, o mais forte.
+  text = text.replace(/[.,?!](?:\s*[.,?!])+/g, (signs) => ["?", "!", "."].find((s) => signs.includes(s)) ?? ",");
   text = text.replace(/([.?!]\s+|\n)(\p{Ll})/gu, (_, gap: string, letter: string) => gap + letter.toUpperCase());
   if (/(^|[.?!]\s*|\n\s*)$/.test(before)) text = text.replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
   return before && !/\s$/.test(before) && !/^[\s.,?!]/.test(text) ? ` ${text}` : text;
 }
+
+/** O Opera tem o reconhecimento de voz só no nome: não liga o microfone nem avisa que falhou. */
+export const pretendsToHear = (agent: string) => /\bOPR\//.test(agent);
 
 /** Outro jeito de ditar, do próprio aparelho, para quando o navegador não ouve. */
 export function deviceDictation(agent: string): string {
@@ -31,6 +36,7 @@ type SpeechResult = { [index: number]: { transcript: string } };
 export type Recognizer = {
   lang: string; continuous: boolean; interimResults: boolean;
   start(): void; stop(): void; abort(): void;
+  onstart: (() => void) | null;
   onresult: ((event: { results: ArrayLike<SpeechResult> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;

@@ -67,5 +67,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Ficam de fora: /api/mcp e /.well-known, em que o Claude entra com o próprio token, /api/captura, /api/avisos e /api/calendario, que têm a própria chave, e a volta do Spotify e do YouTube, que conferem a sessão sozinhas.
-  matcher: ["/((?!_next/|api/mcp$|api/captura$|api/avisos$|api/calendario/|api/spotify/volta$|api/youtube/volta$|.well-known/|manifest.webmanifest|sw.js|offline.html|icons/).*)"],
+  matcher: ["/((?!_next/|api/mcp$|api/captura$|api/avisos$|api/calendario/|api/spotify/volta$|api/youtube/volta$|.well-known/|manifest.webmanifest|sw.js|offline.html|icons/|voz/).*)"],
 };

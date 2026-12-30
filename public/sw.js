@@ -3,6 +3,8 @@
 const PAGES = "meu-dia-paginas";
 const FILES = "meu-dia-arquivos";
 const PHOTOS = "meu-dia-paginas-fotos";
+// Modelo que transcreve a fala, grande: baixado uma vez só.
+const VOICE = "transformers-cache";
 const MAX_PHOTOS = 60;
 const INTRO = ["anel", "esquerda", "direita", "codigo", "chute", "grafico", "traco", "moldura", "inteiro"].map((name) => `/icons/abertura/${name}.webp`);
 const PRIVATE = /^\/(login|bloqueio|oauth|api|configuracoes|assistente)(\/|$)/;
@@ -13,7 +15,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => ![PAGES, FILES, PHOTOS].includes(k)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => ![PAGES, FILES, PHOTOS, VOICE].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

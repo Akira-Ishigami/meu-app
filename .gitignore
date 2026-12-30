@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# motor do ditado, copiado por scripts/voz.mjs
+/public/voz/
+
 # production
 /build
 
