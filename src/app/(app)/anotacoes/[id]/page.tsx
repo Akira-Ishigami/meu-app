@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { NotebookPage } from "@/components/notebook";
+import { WRITTEN } from "@/lib/bible";
 import { requireUser, unwrap } from "@/lib/supabase/server";
 import type { Note } from "@/lib/types";
 
@@ -13,7 +14,7 @@ export default async function NotePage({ params }: PageProps<"/anotacoes/[id]">)
   const [noteResult, orderResult] = await Promise.all([
     supabase.from("notes").select("id, title, content, tags, photo_id, archived_at, updated_at").eq("id", id).maybeSingle<Note>(),
     // Ordem de criação, como em um caderno: a folha não muda de lugar ao ser editada.
-    supabase.from("notes").select("id").is("archived_at", null).order("created_at").limit(1000),
+    supabase.from("notes").select("id").or(WRITTEN).is("archived_at", null).order("created_at").limit(1000),
   ]);
   const note = unwrap(noteResult);
   if (!note) notFound();

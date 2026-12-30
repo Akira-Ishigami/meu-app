@@ -203,6 +203,10 @@ Ao abrir o app, o ícone se monta e dá lugar à tela Hoje. No primeiro uso de c
 
 O texto é a **Bíblia Livre**, © 2018 Diego Santos, Mario Sérgio e Marco Teles, licença [CC BY 3.0 BR](https://creativecommons.org/licenses/by/3.0/br/). A licença permite o uso com crédito, por isso não retire o crédito que aparece na tela.
 
+No alto da Bíblia e de cada capítulo dá para ir direto por livro, capítulo e versículo. **Marca-página** e **Escrever** ficam em uma folha do caderno que é sempre a mesma para cada capítulo (`pageNoteId`, em `src/lib/bible.ts`), por isso não precisam de tabela própria. **Marca-texto** pinta o versículo. Os três também estão na palavra do dia, e tudo aparece em Bíblia, Marcados.
+
+O botão **Falar** escreve o que a pessoa diz, na Bíblia, na palavra do dia e no caderno. Quem ouve é o navegador (Web Speech API): o som vai para o serviço dele, não para o app. Onde isso não funciona, o app ensina o ditado do aparelho: Windows + H no computador, microfone do teclado no iPhone.
+
 O texto já vem no projeto. Para gerar de novo, baixe `porbr2018_usfm.zip` em [ebible.org](https://ebible.org/details.php?id=porbr2018), extraia e rode `node scripts/importar-biblia.mjs <pasta>`.
 
 ## Fases

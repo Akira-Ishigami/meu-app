@@ -3,7 +3,9 @@
 import { useEffect, useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 import { act } from "@/lib/offline/act";
 import { queuedValue, run, useOutbox } from "@/lib/offline/outbox";
+import { showVerse } from "@/lib/show-verse";
 import { FONTS, PAGES, pageColor, readingFont, setPageColor, setReadingFont, subscribeLook, type PageColor, type ReadingFont } from "@/lib/reading-look";
+import { usePageNotes } from "./page-notes";
 import { vibrate } from "./swipe";
 
 const SIZES = [1, 1.15, 1.3, 1.5, 1.75];
@@ -75,6 +77,7 @@ export function BibleReader({ title, book, chapter, heading, verses, marked }: {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string>();
   const [, startTransition] = useTransition();
+  const page = usePageNotes();
   const waiting = useOutbox().items;
   const current = waiting.some((q) => q.name === "setVerseMarked")
     ? verses.map((_, i) => i + 1).filter((v) => queuedValue(waiting, act("setVerseMarked", book, chapter, v)) ?? marked.includes(v)) : marked;
@@ -87,11 +90,10 @@ export function BibleReader({ title, book, chapter, heading, verses, marked }: {
 
   // Link direto para um versículo: rola até ele depois que a letra escolhida já foi aplicada.
   useEffect(() => {
-    const linked = /^#v\d+$/.test(location.hash) && document.getElementById(location.hash.slice(1));
+    const linked = Number(/^#v(\d+)$/.exec(location.hash)?.[1]);
     if (!linked) return;
-    linked.dataset.linked = "true";
     // A letra salva no aparelho entra logo depois da montagem e muda a altura do texto.
-    const frame = requestAnimationFrame(() => linked.scrollIntoView({ block: "center" }));
+    const frame = requestAnimationFrame(() => showVerse(linked));
     return () => cancelAnimationFrame(frame);
   }, []);
 
@@ -116,13 +118,16 @@ export function BibleReader({ title, book, chapter, heading, verses, marked }: {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between gap-3 px-2 md:px-0">
-        <p className="text-sm text-soft">Toque no versículo para marcar ou copiar.</p>
-        <button type="button" className="btn btn-quiet shrink-0 border border-line px-3" aria-expanded={choosing} aria-controls="aparencia" onClick={() => setChoosing(!choosing)}>{choosing ? "Pronto" : "Página e letra"}</button>
+      <div className="mb-4 flex flex-wrap gap-2 px-2 md:px-0">
+        <button type="button" className={`btn px-2.5 text-sm ${page.marked ? "btn-accent" : "border border-line"}`} aria-pressed={page.marked} onClick={page.toggle}>Marca-página</button>
+        <button type="button" className="btn border border-line px-2.5 text-sm" onClick={() => page.write()}>Escrever</button>
+        <button type="button" className="btn btn-quiet border border-line px-2.5 text-sm" aria-expanded={choosing} aria-controls="aparencia" onClick={() => setChoosing(!choosing)}>{choosing ? "Pronto" : "Página e letra"}</button>
+        <p className="w-full text-sm text-soft">Toque no versículo para passar o marca-texto, escrever ou copiar.</p>
       </div>
       {choosing && <LookPanel size={size} />}
       {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
       <div style={{ fontSize: `${SIZES[size]}rem` }} className="reading read-font leading-[1.7]">
+        {page.marked && <span aria-hidden className="page-ribbon" />}
         {heading && <p className="mb-3 text-[0.9em] text-soft italic">{heading}</p>}
         <ol>
           {verses.map((text, i) => {
@@ -133,12 +138,13 @@ export function BibleReader({ title, book, chapter, heading, verses, marked }: {
               <li key={verse} id={`v${verse}`} className="verse">
                 <button type="button" aria-expanded={open === verse} aria-label={`Versículo ${verse}${on ? ", marcado" : ""}: ${text}`}
                   onClick={() => { setCopied(false); setOpen(open === verse ? undefined : verse); }}
-                  className={`block w-full rounded-lg px-2 py-1 text-left ${on ? "verse-on" : open === verse ? "bg-raised" : ""}`}>
-                  <span className={`mr-2 text-[0.7em] font-semibold tabular-nums ${on ? "" : "text-accent"}`}>{verse}</span>{text}
+                  className={`block w-full rounded-lg px-2 py-1 text-left ${open === verse ? "bg-raised" : ""}`}>
+                  <span className="mr-2 text-[0.7em] font-semibold tabular-nums text-accent">{verse}</span>{on ? <mark className="marker">{text}</mark> : text}
                 </button>
                 {open === verse && (
-                  <div className="flex gap-2 px-2 py-2 text-base">
-                    <button type="button" className="btn btn-primary" onClick={() => mark(verse)}>{on ? "Desmarcar" : "Marcar"}</button>
+                  <div className="flex flex-wrap gap-2 px-2 py-2 text-base">
+                    <button type="button" className="btn btn-primary" onClick={() => mark(verse)}>{on ? "Tirar marca-texto" : "Marca-texto"}</button>
+                    <button type="button" className="btn border border-line" onClick={() => { setOpen(undefined); page.write(verse); }}>Escrever</button>
                     <button type="button" className="btn border border-line" onClick={() => copy(verse)}>{copied ? "Copiado" : "Copiar"}</button>
                   </div>
                 )}

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DailyWordButton } from "@/components/daily-word";
 import { BibleCredit } from "@/components/bible-credit";
+import { BibleGo } from "@/components/bible-go";
 import { BibleShelf } from "@/components/bible-shelf";
 import { BibleThemes } from "@/components/bible-themes";
 import { FormSheet } from "@/components/form-sheet";
 import { ReadButton } from "@/components/read-button";
 import { Empty, Field, List, PageHeader } from "@/components/ui";
-import { BOOKS, chapterHref, passageChapters } from "@/lib/bible";
+import { BOOKS, chapterHref, PAGE_MARK, PAGE_NOTES, pageOfNote, passageChapters } from "@/lib/bible";
 import { THEMES } from "@/data/temas";
 import { loadBook, parseReference, searchVerses, themeVerses } from "@/lib/bible-text";
 import { hhmm, nowLocal } from "@/lib/dates";
@@ -76,6 +77,15 @@ const VerseLink = ({ book, chapter, verse, text }: { book: number; chapter: numb
   </li>
 );
 
+const PageLink = ({ book, chapter, marked, content }: { book: number; chapter: number; marked: boolean; content: string }) => (
+  <li>
+    <Link href={chapterHref(book, chapter)} prefetch={false} className="block py-3">
+      <span className="flex justify-between gap-3"><span className="font-medium">{BOOKS[book - 1][0]} {chapter}</span>{marked && <span className="text-sm text-accent">Página marcada</span>}</span>
+      {content && <span className="mt-0.5 line-clamp-2 text-soft">{content}</span>}
+    </Link>
+  </li>
+);
+
 export default async function BiblePage({ searchParams }: PageProps<"/biblia">) {
   const { q: raw, tema } = await searchParams;
   const q = typeof raw === "string" ? raw.trim().slice(0, 200) : "";
@@ -84,16 +94,23 @@ export default async function BiblePage({ searchParams }: PageProps<"/biblia">) 
   if (reference) redirect(chapterHref(reference.book, reference.chapter, reference.verse));
 
   const supabase = await requireUser();
-  const [placeResult, markResult, reading, results, hourResult] = await Promise.all([
+  const [placeResult, markResult, reading, results, hourResult, pageResult] = await Promise.all([
     supabase.from("bible_places").select("book, chapter").maybeSingle<Place>(),
     supabase.from("bible_marks").select("book, chapter, verse").is("archived_at", null).order("updated_at", { ascending: false }).limit(200)
       .returns<{ book: number; chapter: number; verse: number }[]>(),
     getReading(nowLocal().date),
     q ? searchVerses(q, LIMIT) : theme ? themeVerses(theme, LIMIT) : null,
     supabase.from("reminders").select("time, active").is("archived_at", null).eq("kind", "leitura_biblica").eq("frequency", "diaria").order("created_at").limit(1).maybeSingle<Hour>(),
+    supabase.from("notes").select("id, content, tags").is("archived_at", null).gte("id", PAGE_NOTES.first).lte("id", PAGE_NOTES.last)
+      .order("updated_at", { ascending: false }).limit(200).returns<{ id: string; content: string; tags: string[] }[]>(),
   ]);
   const place = unwrap(placeResult);
   const marks = await Promise.all((unwrap(markResult) ?? []).map(async (m) => ({ ...m, text: (await loadBook(m.book))[m.chapter - 1]?.v[m.verse - 1] ?? "" })));
+  const pages = (unwrap(pageResult) ?? []).flatMap(({ id, content, tags }) => {
+    const page = pageOfNote(id);
+    const marked = tags.includes(PAGE_MARK);
+    return page && (marked || content) ? [{ ...page, marked, content }] : [];
+  });
 
   const start = place ?? { book: 1, chapter: 1 };
   const opening = (await loadBook(start.book))[start.chapter - 1]?.v[0] ?? "";
@@ -109,6 +126,7 @@ export default async function BiblePage({ searchParams }: PageProps<"/biblia">) 
         <input key={q} type="search" name="q" defaultValue={q} placeholder="João 3:16 ou uma palavra" aria-label="Buscar na Bíblia" />
         <button className="btn btn-quiet">Buscar</button>
       </Form>
+      <BibleGo book={start.book} chapter={start.chapter} />
       <BibleThemes current={theme?.slug} />
 
       {results ? (
@@ -129,9 +147,10 @@ export default async function BiblePage({ searchParams }: PageProps<"/biblia">) 
               <span className={`mt-1 line-clamp-2 ${reading ? "text-soft" : ""}`}>{opening}</span>
             </Link>
           )}
-          <BibleShelf read={read} place={place} marks={marks.length}>
+          <BibleShelf read={read} place={place} marks={marks.length + pages.length}>
+            {pages.length > 0 && <List>{pages.map((p) => <PageLink key={`${p.book}-${p.chapter}`} {...p} />)}</List>}
             {marks.length ? <List>{marks.map((m) => <VerseLink key={`${m.book}-${m.chapter}-${m.verse}`} {...m} />)}</List>
-              : <Empty>Durante a leitura, toque em um versículo para marcar. Ele aparece aqui.</Empty>}
+              : !pages.length && <Empty>Durante a leitura, marque a página, escreva sobre ela ou toque em um versículo. Tudo aparece aqui.</Empty>}
           </BibleShelf>
         </>
       )}

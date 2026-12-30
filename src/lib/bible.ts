@@ -64,6 +64,19 @@ export function findBook(text: string): number | null {
 export const chapterHref = (book: number, chapter: number, verse?: number) =>
   `/biblia/${bookSlug(book)}/${chapter}${verse ? `#v${verse}` : ""}`;
 
+// Cada capítulo tem uma folha fixa no caderno: o id sai do livro e do capítulo.
+// Assim o celular e o computador, mesmo sem internet, escrevem na mesma folha.
+const PAGE_ID = "b1b11a00-0000-4000-8000-0000000";
+export const pageNoteId = (book: number, chapter: number) => `${PAGE_ID}${String(book).padStart(2, "0")}${String(chapter).padStart(3, "0")}`;
+export const PAGE_NOTES = { first: pageNoteId(0, 0), last: pageNoteId(99, 999) };
+export function pageOfNote(id: string): { book: number; chapter: number } | null {
+  const [book, chapter] = id.startsWith(PAGE_ID) ? [Number(id.slice(-5, -3)), Number(id.slice(-3))] : [0, 0];
+  return book >= 1 && book <= BOOKS.length && chapter >= 1 && chapter <= BOOKS[book - 1][1] ? { book, chapter } : null;
+}
+/** Página só marcada, sem nada escrito, não aparece como folha do caderno. */
+export const WRITTEN = `content.neq.,photo_id.not.is.null,id.lt.${PAGE_NOTES.first},id.gt.${PAGE_NOTES.last}`;
+export const PAGE_MARK = "página marcada";
+
 /** Capítulo vizinho, passando de um livro para o outro. */
 export function neighbor(book: number, chapter: number, step: 1 | -1): { book: number; chapter: number } | null {
   const target = chapter + step;

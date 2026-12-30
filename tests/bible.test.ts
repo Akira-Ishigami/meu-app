@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bookFromSlug, BOOKS, bookSlug, buildPlan, chapterHref, findBook, neighbor, passageChapters } from "@/lib/bible";
+import { verseCount } from "@/data/versiculos";
+import { bookFromSlug, BOOKS, bookSlug, buildPlan, chapterHref, findBook, neighbor, pageNoteId, pageOfNote, passageChapters } from "@/lib/bible";
 import { THEMES } from "@/data/temas";
 import { loadBook, parseReference, searchVerses, themeVerses } from "@/lib/bible-text";
 import { fitText, monthsToBuy } from "@/lib/wishes";
@@ -67,5 +68,21 @@ describe("palavras-chave", () => {
     expect((await searchVerses("fé", 9999)).verses.every((v) => /(^|[^\p{L}])fé([^\p{L}]|$)/iu.test(v.text))).toBe(true);
     expect((await searchVerses("amor", 9999)).verses.some((v) => /amorreu/i.test(v.text) && !/amor(es)?[^\p{L}]/iu.test(v.text))).toBe(false);
     expect((await searchVerses("alegr", 1)).total).toBeGreaterThan(100);
+  });
+});
+
+describe("folha de cada capítulo", () => {
+  it("tem um id fixo, que volta para o mesmo capítulo", () => {
+    expect(pageNoteId(1, 4)).toBe("b1b11a00-0000-4000-8000-000000001004");
+    expect(pageOfNote(pageNoteId(19, 119))).toEqual({ book: 19, chapter: 119 });
+    expect(pageOfNote(crypto.randomUUID())).toBeNull();
+    expect(pageOfNote(pageNoteId(1, 51))).toBeNull();
+  });
+  it("sabe quantos versículos cada capítulo tem", async () => {
+    for (let book = 1; book <= BOOKS.length; book++) {
+      const chapters = await loadBook(book);
+      expect(chapters.map((_, i) => verseCount(book, i + 1))).toEqual(chapters.map((c) => c.v.length));
+    }
+    expect(verseCount(1, 51)).toBe(0);
   });
 });

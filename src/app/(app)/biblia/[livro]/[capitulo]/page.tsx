@@ -2,16 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BibleCredit } from "@/components/bible-credit";
+import { BibleGo } from "@/components/bible-go";
 import { BibleReader } from "@/components/bible-reader";
 import { CheckToggle } from "@/components/actions";
+import { PageNotes } from "@/components/page-notes";
 import { SwipeNav } from "@/components/swipe";
 import { PageHeader } from "@/components/ui";
-import { bookFromSlug, BOOKS, chapterHref, neighbor, passageChapters } from "@/lib/bible";
+import { bookFromSlug, BOOKS, chapterHref, neighbor, pageNoteId, passageChapters } from "@/lib/bible";
 import { loadBook } from "@/lib/bible-text";
 import { nowLocal } from "@/lib/dates";
 import { getReading } from "@/lib/queries";
 import { requireUser, unwrap } from "@/lib/supabase/server";
 import { act } from "@/lib/offline/act";
+import type { Note } from "@/lib/types";
 
 type Props = PageProps<"/biblia/[livro]/[capitulo]">;
 
@@ -28,11 +31,13 @@ export const generateMetadata = async (props: Props): Promise<Metadata> => ({ ti
 export default async function ChapterPage(props: Props) {
   const { book, chapter, title } = await readParams(props);
   const supabase = await requireUser();
-  const [chapters, markResult, reading] = await Promise.all([
+  const [chapters, markResult, reading, noteResult] = await Promise.all([
     loadBook(book),
     supabase.from("bible_marks").select("verse").eq("book", book).eq("chapter", chapter).is("archived_at", null).returns<{ verse: number }[]>(),
     getReading(nowLocal().date),
+    supabase.from("notes").select("id, title, content, tags, photo_id, archived_at, updated_at").eq("id", pageNoteId(book, chapter)).maybeSingle<Note>(),
   ]);
+  const note = unwrap(noteResult) ?? undefined;
   const { t, v } = chapters[chapter - 1];
   const [previous, next] = [neighbor(book, chapter, -1), neighbor(book, chapter, 1)];
   const label = (p: { book: number; chapter: number }) => `${BOOKS[p.book - 1][0]} ${p.chapter}`;
@@ -45,9 +50,12 @@ export default async function ChapterPage(props: Props) {
   return (
     <>
       <PageHeader title={title}><Link href="/biblia" className="btn btn-quiet border border-line">Livros</Link></PageHeader>
+      <BibleGo key={title} book={book} chapter={chapter} here />
       <div className="-mx-5 overflow-x-clip px-3 md:px-5">
         <SwipeNav previous={href(previous)} next={href(next)} top>
-          <BibleReader key={title} title={title} book={book} chapter={chapter} heading={t} verses={v} marked={(unwrap(markResult) ?? []).map((m) => m.verse)} />
+          <PageNotes key={`${title} ${note?.archived_at ? "arquivada" : ""}`} title={title} book={book} chapter={chapter} note={note}>
+            <BibleReader key={title} title={title} book={book} chapter={chapter} heading={t} verses={v} marked={(unwrap(markResult) ?? []).map((m) => m.verse)} />
+          </PageNotes>
         </SwipeNav>
       </div>
       {today && endsToday && (

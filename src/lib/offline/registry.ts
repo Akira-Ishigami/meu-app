@@ -1,6 +1,6 @@
 import { saveAlarm, saveNotify, saveSleep, setAlarmActive, setRings, startAlarm } from "@/lib/actions/alarms";
 import { saveClaudeKey } from "@/lib/actions/claude";
-import { savePosition, setVerseMarked } from "@/lib/actions/bible";
+import { savePosition, setPageMarked, setVerseMarked } from "@/lib/actions/bible";
 import { answerEntry, archiveNote, archiveReminder, archiveTask, emailToTask, postponeTask, quickCapture, saveNote, saveReminder, saveTask, setReminderActive, setReminderDone, setTaskDone } from "@/lib/actions/items";
 import { saveName, saveSong, saveSpotifyClient, saveYouTubeClient } from "@/lib/actions/me";
 import { addListItems, archiveItem, buyWish, resetList, saveBill, saveBudget, saveEvent, saveExpense, saveIncome, saveList, saveMove, savePlace, saveWish, setBillPaid, setItemDone, undoBuyWish } from "@/lib/actions/life";
@@ -15,7 +15,7 @@ export const OFFLINE_ACTIONS = {
   saveReminder, setReminderActive, setReminderDone, archiveReminder, answerEntry,
   saveExpense, saveIncome, saveMove, saveWish, buyWish, undoBuyWish, saveBill, setBillPaid, saveBudget,
   saveEvent, savePlace, saveList, addListItems, setItemDone, resetList, archiveItem,
-  setDayRead, savePosition, setVerseMarked, setRings,
+  setDayRead, savePosition, setVerseMarked, setPageMarked, setRings,
 };
 
 /** Dependem do que está no servidor na hora, então pedem internet. */

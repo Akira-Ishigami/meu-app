@@ -10,6 +10,7 @@ const TOGGLES: Partial<Record<ActionName, [on: string, off: string]>> = {
   setTaskDone: ["Tarefa concluída", "Tarefa reaberta"], setReminderDone: ["Lembrete feito", "Lembrete desmarcado"],
   setItemDone: ["Item de lista marcado", "Item de lista desmarcado"], setBillPaid: ["Conta paga", "Pagamento desfeito"],
   setDayRead: ["Leitura feita", "Leitura desmarcada"], setVerseMarked: ["Versículo marcado", "Versículo desmarcado"],
+  setPageMarked: ["Marca-página", "Marca-página retirado"],
   setReminderActive: ["Lembrete retomado", "Lembrete pausado"], archiveItem: ["Item arquivado", "Item restaurado"],
   archiveTask: ["Tarefa arquivada", "Tarefa restaurada"], archiveNote: ["Folha arquivada", "Folha restaurada"],
   archiveReminder: ["Lembrete arquivado", "Lembrete restaurado"],

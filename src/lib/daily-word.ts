@@ -3,7 +3,7 @@ import { BOOKS, chapterHref } from "./bible";
 import { loadBook } from "./bible-text";
 import { addDays, diffDays } from "./dates";
 
-export type DailyWord = { date: string; word: string; passage: string; verse: string; meaning: string; today: string; href: string };
+export type DailyWord = { date: string; word: string; passage: string; verse: string; meaning: string; today: string; href: string; book: number; chapter: number; verses: number[] };
 
 const FIRST_DAY = "2026-12-28";
 
@@ -21,8 +21,9 @@ export async function dailyWord(date: string): Promise<DailyWord> {
   const [passage, word, meaning, today] = WORDS[(turn + WORDS.length) % WORDS.length];
   const [, name, chapter, from, to] = passage.match(/^(.+) (\d+):(\d+)(?:-(\d+))?$/)!;
   const book = BOOKS.findIndex(([n]) => n === name) + 1;
-  const verses = (await loadBook(book))[Number(chapter) - 1].v.slice(Number(from) - 1, Number(to ?? from));
-  return { date, word, passage, meaning, today, verse: clean(verses.join(" ")), href: chapterHref(book, Number(chapter), Number(from)) };
+  const numbers = Array.from({ length: Number(to ?? from) - Number(from) + 1 }, (_, i) => Number(from) + i);
+  const text = (await loadBook(book))[Number(chapter) - 1].v;
+  return { date, word, passage, meaning, today, verse: clean(numbers.map((n) => text[n - 1]).join(" ")), href: chapterHref(book, Number(chapter), Number(from)), book, chapter: Number(chapter), verses: numbers };
 }
 
 /** Hoje e os próximos dias: a tela guardada no aparelho continua certa sem internet. */

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PendingNotes } from "@/components/pending-notes";
 import { SwipeNav } from "@/components/swipe";
 import { PageHeader } from "@/components/ui";
+import { WRITTEN } from "@/lib/bible";
 import { formatShort, nowLocal } from "@/lib/dates";
 import { requireUser, unwrap } from "@/lib/supabase/server";
 import { escapeLike, normalizeSearch } from "@/lib/text";
@@ -18,7 +19,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/anotacoes"
   const term = normalizeSearch(q);
 
   const supabase = await requireUser();
-  let query = supabase.from("notes").select("id, title, content, tags, photo_id, archived_at, updated_at")
+  let query = supabase.from("notes").select("id, title, content, tags, photo_id, archived_at, updated_at").or(WRITTEN)
     .order("updated_at", { ascending: false }).limit(200);
   query = archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
   // Cada palavra precisa aparecer, em qualquer ordem.
@@ -26,7 +27,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/anotacoes"
   const [noteResult, orderResult] = await Promise.all([
     query.returns<Note[]>(),
     // Mesma ordem usada ao folhear: o número da folha é a posição dela no caderno.
-    supabase.from("notes").select("id").is("archived_at", null).order("created_at").limit(1000),
+    supabase.from("notes").select("id").or(WRITTEN).is("archived_at", null).order("created_at").limit(1000),
   ]);
   const notes = unwrap(noteResult) ?? [];
   const pages = new Map((unwrap(orderResult) ?? []).map((n, i) => [n.id as string, i + 1]));
