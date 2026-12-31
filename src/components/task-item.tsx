@@ -1,7 +1,7 @@
 import { addDays, formatRelative, hhmm } from "@/lib/dates";
 import { PRIORITY_LABEL, STATUS_LABEL, type Task } from "@/lib/types";
 import { ActionButton, CheckToggle } from "./actions";
-import { FormSheet } from "./form-sheet";
+import { EditMark, FormSheet } from "./form-sheet";
 import { SwipeRow } from "./swipe";
 import { Field } from "./ui";
 import { act } from "@/lib/offline/act";
@@ -74,10 +74,11 @@ export function TaskItem({ task, now, brief }: { task: Task; now: { date: string
       <FormSheet
         title="Editar tarefa"
         action={act("saveTask", task.id)}
+        remove={task.archived_at ? undefined : { action: act("archiveTask", task.id, true) }}
         triggerClassName="min-w-0 flex-1 text-left"
         trigger={
           <>
-            <span className={`block break-words ${isDone ? "text-soft line-through" : ""}`}>{task.title}</span>
+            <span className={`block break-words ${isDone ? "text-soft line-through" : ""}`}>{task.title}<EditMark /></span>
             <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-soft">
               {due && <span className={overdue ? "text-danger" : ""}>{overdue ? `Atrasada: ${due}` : due}</span>}
               {task.priority !== "media" && (

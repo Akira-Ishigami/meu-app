@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import type { Act } from "@/lib/offline/act";
 import { run } from "@/lib/offline/outbox";
+import { ActionButton } from "./actions";
+import { Icon } from "./icon";
 
 type Props = {
   title: string;
@@ -11,13 +13,22 @@ type Props = {
   action: Act;
   /** Já abre ao aparecer. */
   startOpen?: boolean;
+  /** Tira o item de dentro do próprio formulário de edição. */
+  remove?: { action: Act; confirm?: string };
   children: ReactNode;
 };
 
 const CONNECTION_ERROR = "Sem resposta do servidor. Verifique a conexão e tente de novo.";
 
+/** Lápis ao lado do nome: mostra que tocar ali abre a edição. */
+export const EditMark = () => (
+  <span className="ml-2 inline-block align-[-0.1em] text-soft">
+    <Icon path="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3" className="size-4" /><span className="sr-only">, editar</span>
+  </span>
+);
+
 /** Botão que abre um formulário em painel. Em caso de erro, mantém o que foi digitado. */
-export function FormSheet({ title, trigger, triggerClassName, action, startOpen = false, children }: Props) {
+export function FormSheet({ title, trigger, triggerClassName, action, startOpen = false, remove, children }: Props) {
   const [open, setOpen] = useState(startOpen);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -55,6 +66,7 @@ export function FormSheet({ title, trigger, triggerClassName, action, startOpen 
             <div className="grid gap-4">{children}</div>
             {error && <p role="alert" className="mt-4 text-danger">{error}</p>}
             <div className="mt-6 flex justify-end gap-2">
+              {remove && <span className="mr-auto -ml-3 flex flex-wrap"><ActionButton action={remove.action} confirm={remove.confirm}>Arquivar</ActionButton></span>}
               <button type="button" className="btn btn-quiet" onClick={() => dialog.current?.close()}>
                 Cancelar
               </button>

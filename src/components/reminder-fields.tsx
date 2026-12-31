@@ -8,7 +8,8 @@ import { Field } from "./ui";
 
 export function ReminderFields({ reminder, plan, today }: {
   reminder?: Reminder;
-  plan: ReadingPlan | null;
+  /** Sem passar, a tela não sabe qual é o plano: mantém o que o lembrete já tinha. */
+  plan?: ReadingPlan | null;
   today: string;
 }) {
   const [frequency, setFrequency] = useState<Frequency>(reminder?.frequency ?? "unica");
@@ -74,10 +75,11 @@ export function ReminderFields({ reminder, plan, today }: {
       </label>
       {kind === "leitura_biblica" && (
         <>
-          <input type="hidden" name="reading_plan_id" value={plan?.id ?? ""} />
+          <input type="hidden" name="reading_plan_id" value={plan?.id ?? reminder?.reading_plan_id ?? ""} />
           <p className="text-sm text-soft">
             {plan
               ? `Ligado ao plano "${plan.name}". Marcar a leitura do dia também conclui este lembrete.`
+              : reminder?.reading_plan_id ? "Ligado ao seu plano de leitura."
               : "Você ainda não tem um plano de leitura. Crie um em Lembretes para ligar os dois."}
           </p>
         </>

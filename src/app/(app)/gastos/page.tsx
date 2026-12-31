@@ -3,8 +3,9 @@ import Form from "next/form";
 import Link from "next/link";
 import { z } from "zod";
 import { ActionButton, CheckToggle } from "@/components/actions";
+import { BillFields } from "@/components/bill-fields";
 import { DateJump } from "@/components/date-jump";
-import { FormSheet } from "@/components/form-sheet";
+import { EditMark, FormSheet } from "@/components/form-sheet";
 import { InstallmentField } from "@/components/installment-fields";
 import { ColumnsChart, CrossChart } from "@/components/money-chart";
 import { CategorySelect, MethodSelect, MoneyField } from "@/components/money-fields";
@@ -15,7 +16,7 @@ import { EyeButton, Secret, SecretText, YearIncome } from "@/components/year-inc
 import { ShrinkHeader } from "@/components/shrink-header";
 import { Empty, Field, Filters, List, Section } from "@/components/ui";
 import { addDays, daysInMonth, formatDayMonth, nowLocal } from "@/lib/dates";
-import { CATEGORIES, CATEGORY_LABEL, dueDate, insights, monthStart, type Bill, type Category } from "@/lib/finance";
+import { CATEGORIES, CATEGORY_LABEL, dueDate, insights, monthStart, type Category } from "@/lib/finance";
 import { loadFinance } from "@/lib/finance-data";
 import { formatMoney } from "@/lib/money";
 import { exampleMoves, exampleTotals, filterMoves, periodTotals, searchMoves, type Move, type MoveFilter } from "@/lib/moves";
@@ -49,19 +50,6 @@ function IncomeFields({ today }: { today: string }) {
       <MoneyField name="amount_cents" label="Valor (R$)" required />
       <Field label="De onde veio"><input name="description" required maxLength={200} placeholder="Salário, venda, serviço" /></Field>
       <Field label="Data"><input type="date" name="received_on" required defaultValue={today} /></Field>
-    </>
-  );
-}
-
-function BillFields({ bill }: { bill?: Bill }) {
-  return (
-    <>
-      <Field label="Nome"><input name="name" required maxLength={200} placeholder="Luz, internet, aluguel" defaultValue={bill?.name} /></Field>
-      <div className="grid grid-cols-2 gap-4">
-        <MoneyField name="amount_cents" label="Valor (R$)" cents={bill?.amount_cents} required />
-        <Field label="Vence no dia"><input type="number" name="due_day" min={1} max={31} required defaultValue={bill?.due_day} /></Field>
-      </div>
-      <Field label="Categoria"><CategorySelect value={bill?.category ?? "contas"} /></Field>
     </>
   );
 }
@@ -353,7 +341,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/gastos"
                   <CheckToggle checked={b.paid} label={`Marcar como paga: ${b.name}`} action={act("setBillPaid", b.id, month)} />
                   <FormSheet title="Editar conta" action={act("saveBill", b.id)} triggerClassName="min-w-0 flex-1 text-left" trigger={
                     <>
-                      <span className={`block ${b.paid ? "text-soft" : ""}`}>{b.name}, <span className="tabular-nums"><Secret>{formatMoney(b.amount_cents)}</Secret></span></span>
+                      <span className={`block ${b.paid ? "text-soft" : ""}`}>{b.name}, <span className="tabular-nums"><Secret>{formatMoney(b.amount_cents)}</Secret></span><EditMark /></span>
                       <span className={`block text-sm ${late ? "text-danger" : "text-soft"}`}>{b.paid ? "Paga" : late ? `Venceu dia ${due.slice(8)}` : `Vence dia ${due.slice(8)}`}</span>
                     </>
                   }><BillFields bill={b} /></FormSheet>

@@ -49,6 +49,10 @@ export type Entry = {
   /** Resposta a "Já fez?" quando não foi feito. */
   missed?: Answer;
   event?: CalendarEvent;
+  /** O registro inteiro, para abrir a edição na própria linha. */
+  task?: Task;
+  reminder?: Reminder;
+  bill?: Bill;
   /** Feriado de verdade; ponto facultativo e data comemorativa ficam de fora. */
   dayOff?: boolean;
   /** Plano de leitura ligado ao lembrete. */
@@ -94,17 +98,17 @@ export async function loadAgenda(supabase: SupabaseClient, from: string, to: str
           || (event.repeat === "anual" ? "Todo ano" : "Compromisso"),
       }))),
     ...(unwrap(tasks) ?? []).map((t) => ({
-      kind: "tarefa" as const, id: t.id, date: t.due_date!, time: t.due_time && hhmm(t.due_time), endTime: null,
+      kind: "tarefa" as const, id: t.id, task: t, date: t.due_date!, time: t.due_time && hhmm(t.due_time), endTime: null,
       title: t.title, note: forgotNote(t.forgot) || "Tarefa", done: t.status === "concluida", rings: t.rings, since: t.updated_at,
     })),
     ...(unwrap(reminders) ?? []).flatMap((r) =>
       dates.filter((d) => occursOn(r, d)).map((date) => ({
-        kind: "lembrete" as const, id: r.id, date, time: hhmm(r.time), endTime: null,
+        kind: "lembrete" as const, id: r.id, reminder: r, date, time: hhmm(r.time), endTime: null,
         title: r.title, note: r.details || "Lembrete", done: Boolean(answers.get(r.id + date)?.completed_at), missed: answers.get(r.id + date)?.answer ?? undefined, planId: r.reading_plan_id, rings: r.rings, since: r.updated_at,
       }))),
     ...(unwrap(bills) ?? []).flatMap((b) =>
       months.map((m) => dueDate(b, m)).filter((d) => d >= from && d <= to).map((date) => ({
-        kind: "conta" as const, id: b.id, date, time: null, endTime: null,
+        kind: "conta" as const, id: b.id, bill: b, date, time: null, endTime: null,
         title: b.name, note: `Conta de ${formatMoney(b.amount_cents)}`, done: paid.has(b.id + monthStart(date)),
       }))),
   ];

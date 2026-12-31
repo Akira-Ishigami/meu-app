@@ -4,7 +4,7 @@ import { formOf, noteArgs, type Queued } from "./outbox";
 const FORMS: Partial<Record<ActionName, [string, field: string]>> = {
   saveTask: ["Tarefa", "title"], saveExpense: ["Gasto", "description"], saveIncome: ["Ganho", "description"], saveMove: ["Lançamento", "description"],
   saveWish: ["Desejo", "name"], saveBill: ["Conta", "name"], saveEvent: ["Agenda", "title"], savePlace: ["Guardei", "item"],
-  saveList: ["Lista", "name"], saveReminder: ["Lembrete", "title"],
+  saveList: ["Lista", "name"], saveItem: ["Item de lista", "text"], saveReminder: ["Lembrete", "title"],
 };
 const TOGGLES: Partial<Record<ActionName, [on: string, off: string]>> = {
   setTaskDone: ["Tarefa concluída", "Tarefa reaberta"], setReminderDone: ["Lembrete feito", "Lembrete desmarcado"],

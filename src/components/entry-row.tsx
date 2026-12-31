@@ -3,9 +3,12 @@ import type { Entry } from "@/lib/agenda";
 import { MISSED } from "@/lib/answers";
 import { ActionButton, CheckToggle } from "./actions";
 import { entryColor, isRoutine } from "./entry-color";
+import { BillFields } from "./bill-fields";
 import { EventFields } from "./event-form";
-import { FormSheet } from "./form-sheet";
+import { EditMark, FormSheet } from "./form-sheet";
+import { ReminderFields } from "./reminder-fields";
 import { SwipeRow } from "./swipe";
+import { TaskFields } from "./task-item";
 import { act } from "@/lib/offline/act";
 
 export function toggleAction(e: Entry) {
@@ -15,11 +18,19 @@ export function toggleAction(e: Entry) {
   return act("setBillPaid", e.id, e.date);
 }
 
+/** O formulário do que a linha mostra. Feriado e leitura do plano não têm o que editar. */
+function editing(e: Entry) {
+  if (e.task) return { title: "Editar tarefa", action: act("saveTask", e.id), remove: { action: act("archiveTask", e.id, true) }, fields: <TaskFields task={e.task} /> };
+  if (e.reminder) return { title: "Editar lembrete", action: act("saveReminder", e.id), remove: { action: act("archiveReminder", e.id, true), confirm: "Arquivar este lembrete em todas as datas?" }, fields: <ReminderFields reminder={e.reminder} today={e.date} /> };
+  if (e.bill) return { title: "Editar conta", action: act("saveBill", e.id), remove: { action: act("archiveItem", "bills", e.id, true), confirm: "Arquivar esta conta? Ela deixa de aparecer nos próximos meses." }, fields: <BillFields bill={e.bill} /> };
+}
+
 /** Linha da agenda: feriado, compromisso, tarefa, lembrete ou conta. */
 export function EntryRow({ entry: e, next, past, brief }: { entry: Entry; next?: boolean; past?: boolean; brief?: boolean }) {
+  const edit = editing(e);
   const text = (
     <>
-      <span className={`block break-words ${e.done ? "text-soft line-through" : ""}`}>{e.title}</span>
+      <span className={`block break-words ${e.done ? "text-soft line-through" : ""}`}>{e.title}{(edit || e.event) && <EditMark />}</span>
       <span className="block text-sm text-soft">
         {next ? "A seguir" : !e.done && e.missed ? MISSED[e.missed] : past && e.done === false ? "Já passou, sem concluir" : e.note}
         {e.endTime && `, até ${e.endTime}`}
@@ -46,7 +57,8 @@ export function EntryRow({ entry: e, next, past, brief }: { entry: Entry; next?:
         <div className={`min-w-0 flex-1 ${e.dayOff ? "text-danger" : ""}`}>{text}</div>
       ) : (
         <>
-          {e.href ? <Link href={e.href} className="min-w-0 flex-1">{text}</Link> : <div className="min-w-0 flex-1">{text}</div>}
+          {edit ? <FormSheet title={edit.title} trigger={text} triggerClassName="min-w-0 flex-1 text-left" action={edit.action} remove={edit.remove}>{edit.fields}</FormSheet>
+            : e.href ? <Link href={e.href} className="min-w-0 flex-1">{text}</Link> : <div className="min-w-0 flex-1">{text}</div>}
           <CheckToggle checked={Boolean(e.done)} label={`${e.kind === "conta" ? "Marcar como paga" : "Concluir"}: ${e.title}`} action={toggleAction(e)} />
         </>
       )}

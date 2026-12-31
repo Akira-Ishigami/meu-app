@@ -155,10 +155,10 @@ export default async function TodayPage() {
         <section className="mt-6 rounded-2xl bg-surface p-4">
           <h2 className="font-medium text-accent">Não esqueça</h2>
           <ul className="mt-2 grid gap-1.5">
-            {lateBills.map((b) => <li key={b.id} className="text-danger">{b.name} venceu dia {b.due_day} e não foi marcada como paga</li>)}
+            {lateBills.map((b) => <li key={b.id}><Link href="/gastos" className="block text-danger">{b.name} venceu dia {b.due_day} e não foi marcada como paga</Link></li>)}
             {ahead.map((e) => (
               <li key={e.kind + e.id + e.date}>
-                {e.title}<span className="text-soft">, {formatRelative(e.date, now.date).toLowerCase()}{e.time ? ` às ${e.time}` : ""}</span>
+                <Link href={`/agenda?visao=dia&data=${e.date}`} className="block">{e.title}<span className="text-soft">, {formatRelative(e.date, now.date).toLowerCase()}{e.time ? ` às ${e.time}` : ""}</span></Link>
               </li>
             ))}
           </ul>
@@ -177,7 +177,7 @@ export default async function TodayPage() {
           <List>
             {tasks.map((t) => <TaskItem key={t.id} task={t} now={now} brief />)}
             {repeated.map((title) => (
-              <RepeatCard key={title} title={title} next={next?.id} href={isWater(title) ? "/agua" : undefined}
+              <RepeatCard key={title} title={title} next={next?.id} href={isWater(title) ? "/agua" : "/lembretes"}
                 items={schedule.filter((e) => isRepeated(e) && e.title === title).map((e) => ({ id: e.id, time: e.time!, done: Boolean(e.done), action: toggleAction(e) }))} />
             ))}
             {schedule.filter((e) => !isRepeated(e)).map((e) => <EntryRow key={e.kind + e.id} entry={e} next={e === next} past={Boolean(e.time && e.time < now.time)} brief />)}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import { ActionButton } from "@/components/actions";
-import { FormSheet } from "@/components/form-sheet";
+import { EditMark, FormSheet } from "@/components/form-sheet";
 import { PhotoInput } from "@/components/photo-input";
 import { Empty, Field, List, PageHeader } from "@/components/ui";
 import { formatTimestamp } from "@/lib/dates";
@@ -50,7 +50,7 @@ export default async function PlacesPage({ searchParams }: PageProps<"/guardei">
                   {/* eslint-disable-next-line @next/next/no-img-element -- foto privada, sem otimização no servidor */}
                   {p.photo_id && <img src={`/api/fotos/${p.photo_id}`} alt="" loading="lazy" className="size-14 shrink-0 rounded-lg object-cover" />}
                   <span className="min-w-0">
-                    <span className="block font-medium break-words">{p.item}</span>
+                    <span className="block font-medium break-words">{p.item}<EditMark /></span>
                     <span className="block break-words">{p.location}</span>
                     <span className="block text-sm text-soft">{formatTimestamp(p.updated_at)}</span>
                   </span>

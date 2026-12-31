@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton, Switch } from "@/components/actions";
 import { AlarmFields, NightMode, SleepFields, TestAlarm } from "@/components/alarm-controls";
-import { FormSheet } from "@/components/form-sheet";
+import { EditMark, FormSheet } from "@/components/form-sheet";
 import { List, PageHeader } from "@/components/ui";
 import { loadAgenda, type Entry } from "@/lib/agenda";
 import { addDays, formatRelative, hhmm, nowLocal } from "@/lib/dates";
@@ -43,7 +43,7 @@ export default async function AlarmPage() {
   const face = (time: string, title: string, days: string, on: boolean) => (
     <>
       <span className={`block font-display text-4xl leading-tight font-semibold tabular-nums ${on ? "" : "text-soft"}`}>{time}</span>
-      <span className="block break-words text-soft">{title}, {days.toLowerCase()}</span>
+      <span className="block break-words text-soft">{title}, {days.toLowerCase()}<EditMark /></span>
     </>
   );
   // Acordar e dormir aparecem sempre, mesmo antes de existirem.

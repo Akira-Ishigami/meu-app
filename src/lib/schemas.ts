@@ -142,6 +142,10 @@ export const listSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome à lista.").max(100, "Nome muito longo."),
 });
 
+export const itemSchema = z.object({
+  text: z.string().trim().min(1, "Escreva o item.").max(200, "Texto muito longo."),
+});
+
 export const alarmSchema = z.object({
   title,
   kind: z.enum(["acordar", "dormir", "geral"]),

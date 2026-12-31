@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ActionButton, CheckToggle } from "@/components/actions";
 import { AddItems } from "@/components/add-items";
-import { FormSheet } from "@/components/form-sheet";
+import { EditMark, FormSheet } from "@/components/form-sheet";
 import { Empty, Field, PageHeader } from "@/components/ui";
 import { requireUser, unwrap } from "@/lib/supabase/server";
 import { act } from "@/lib/offline/act";
@@ -31,14 +31,22 @@ export default async function ListsPage() {
             return (
               <section key={list.id} className="rounded-xl bg-surface p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="min-w-0 font-display text-xl font-semibold break-words">{list.name}</h2>
+                  <h2 className="sr-only">{list.name}</h2>
+                  <div className="min-w-0">
+                    <FormSheet title="Mudar o nome" action={act("saveList", list.id)} triggerClassName="min-h-11 text-left font-display text-xl font-semibold break-words" trigger={<>{list.name}<EditMark /></>}>
+                      <Field label="Nome"><input name="name" required maxLength={100} defaultValue={list.name} /></Field>
+                    </FormSheet>
+                  </div>
                   <span className="shrink-0 text-sm text-soft">{done} de {items.length}</span>
                 </div>
                 <ul className="mt-2">
                   {items.map((i) => (
                     <li key={i.id} className="flex min-h-11 items-center gap-3">
                       <CheckToggle checked={Boolean(i.done_at)} label={i.text} action={act("setItemDone", i.id)} />
-                      <span className={`min-w-0 flex-1 break-words ${i.done_at ? "text-soft line-through" : ""}`}>{i.text}</span>
+                      <FormSheet title="Editar item" action={act("saveItem", i.id)} triggerClassName="min-h-11 min-w-0 flex-1 text-left"
+                        trigger={<span className={`break-words ${i.done_at ? "text-soft line-through" : ""}`}>{i.text}<EditMark /></span>}>
+                        <Field label="Item"><input name="text" required maxLength={200} defaultValue={i.text} /></Field>
+                      </FormSheet>
                       <ActionButton action={act("archiveItem", "list_items", i.id, true)}>Tirar</ActionButton>
                     </li>
                   ))}

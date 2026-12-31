@@ -5,7 +5,7 @@ import { CATEGORIES, monthStart } from "@/lib/finance";
 import { nowLocal } from "@/lib/dates";
 import { MAX_INSTALLMENTS, shiftId } from "@/lib/installments";
 import { archiveInstallments, renameInstallments, resplit, siblingsOf, writeInstallments } from "@/lib/installments-data";
-import { billSchema, budgetSchema, eventSchema, expenseSchema, incomeSchema, listSchema, placeSchema, purchaseSchema, wishSchema } from "@/lib/schemas";
+import { billSchema, budgetSchema, eventSchema, expenseSchema, incomeSchema, itemSchema, listSchema, placeSchema, purchaseSchema, wishSchema } from "@/lib/schemas";
 import { requireUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 import { done, fail, isId, isRepeated, saveForm, setArchived, updateRow } from "./shared";
@@ -175,6 +175,11 @@ export async function addListItems(listId: string, text: string, newId?: string)
   const { error } = await supabase.from("list_items").insert(items.map((t, i) => ({ list_id: listId, text: t, ...(isId(newId) && { id: childId(newId, i) }) })));
   if (newId && isRepeated(error)) return done();
   return error ? fail(error) : done();
+}
+
+export async function saveItem(id: string, form: FormData): Promise<ActionResult> {
+  const parsed = itemSchema.safeParse(Object.fromEntries(form));
+  return parsed.success ? updateRow("list_items", id, parsed.data) : { error: parsed.error.issues[0].message };
 }
 
 export async function setItemDone(id: string, isDone: boolean) {

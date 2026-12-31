@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/actions";
-import { FormSheet } from "@/components/form-sheet";
+import { EditMark, FormSheet } from "@/components/form-sheet";
 import { ReadingCard } from "@/components/reading-card";
 import { ReminderFields } from "@/components/reminder-fields";
 import { Empty, Field, List, PageHeader, Section } from "@/components/ui";
@@ -92,7 +92,7 @@ export default async function RemindersPage({ searchParams }: PageProps<"/lembre
                 triggerClassName="block w-full text-left"
                 trigger={
                   <>
-                    <span className={`block break-words ${r.active ? "" : "text-soft"}`}>{r.title}</span>
+                    <span className={`block break-words ${r.active ? "" : "text-soft"}`}>{r.title}<EditMark /></span>
                     <span className="block text-sm text-soft">
                       {describeRule(r, now.date)}
                       {!r.active ? " (pausado)" : !next ? " (encerrado)" : r.frequency !== "unica" ? `. Próximo: ${formatRelative(next, now.date)}` : ""}
