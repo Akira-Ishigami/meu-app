@@ -4,7 +4,8 @@ import { unwrap } from "./supabase/unwrap";
 
 export const SPOTIFY_COOKIE = "md_spotify";
 export const CALLBACK = "/api/spotify/volta";
-const SCOPES = "streaming user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative user-library-read user-read-recently-played";
+/** Sem as três primeiras, o tocador responde "Invalid token scopes" e não toca. */
+const SCOPES = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative user-library-read user-read-recently-played";
 const BOX = "spotify";
 const isLocal = (origin: string) => /^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(origin);
 
