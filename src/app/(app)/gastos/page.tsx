@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { z } from "zod";
-import { ActionButton, CheckToggle } from "@/components/actions";
+import { CheckToggle } from "@/components/actions";
 import { BillFields } from "@/components/bill-fields";
 import { DateJump } from "@/components/date-jump";
 import { EditMark, FormSheet } from "@/components/form-sheet";
@@ -339,13 +339,12 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/gastos"
               return (
                 <li key={b.id} className="flex items-center gap-3 py-3">
                   <CheckToggle checked={b.paid} label={`Marcar como paga: ${b.name}`} action={act("setBillPaid", b.id, month)} />
-                  <FormSheet title="Editar conta" action={act("saveBill", b.id)} triggerClassName="min-w-0 flex-1 text-left" trigger={
+                  <FormSheet title="Editar conta" action={act("saveBill", b.id)} remove={{ action: act("archiveItem", "bills", b.id, true), confirm: "Arquivar esta conta? Ela deixa de aparecer nos próximos meses." }} triggerClassName="min-w-0 flex-1 text-left" trigger={
                     <>
                       <span className={`block ${b.paid ? "text-soft" : ""}`}>{b.name}, <span className="tabular-nums"><Secret>{formatMoney(b.amount_cents)}</Secret></span><EditMark /></span>
                       <span className={`block text-sm ${late ? "text-danger" : "text-soft"}`}>{b.paid ? "Paga" : late ? `Venceu dia ${due.slice(8)}` : `Vence dia ${due.slice(8)}`}</span>
                     </>
                   }><BillFields bill={b} /></FormSheet>
-                  <ActionButton confirm="Arquivar esta conta? Ela deixa de aparecer nos próximos meses." action={act("archiveItem", "bills", b.id, true)}>Arquivar</ActionButton>
                 </li>
               );
             })}

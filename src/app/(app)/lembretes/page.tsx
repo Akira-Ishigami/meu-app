@@ -85,11 +85,12 @@ export default async function RemindersPage({ searchParams }: PageProps<"/lembre
             <li><Link href="/agua" className="flex min-h-15 items-center justify-between gap-3 py-3"><span><span className="block">Beber água</span><span className="block text-sm text-soft">{cups.length} {cups.length === 1 ? "copo" : "copos"} por dia</span></span><span className="text-sm text-accent underline underline-offset-4">Ver</span></Link></li>
           )}
           {shown.map(({ r, next }) => (
-            <li key={r.id} className="py-3">
+            <li key={r.id} className="flex items-center gap-2 py-3">
               <FormSheet
                 title="Editar lembrete"
                 action={act("saveReminder", r.id)}
-                triggerClassName="block w-full text-left"
+                triggerClassName="min-w-0 flex-1 text-left"
+                remove={archived ? undefined : { action: act("archiveReminder", r.id, true), confirm: "Arquivar este lembrete em todas as datas?" }}
                 trigger={
                   <>
                     <span className={`block break-words ${r.active ? "" : "text-soft"}`}>{r.title}<EditMark /></span>
@@ -102,10 +103,8 @@ export default async function RemindersPage({ searchParams }: PageProps<"/lembre
               >
                 <ReminderFields reminder={r} plan={plan} today={now.date} />
               </FormSheet>
-              <div className="-ml-3 flex flex-wrap">
-                {!archived && <ActionButton action={act("setReminderActive", r.id, !r.active)}>{r.active ? "Pausar" : "Retomar"}</ActionButton>}
-                <ActionButton action={act("archiveReminder", r.id, !archived)}>{archived ? "Restaurar" : "Arquivar"}</ActionButton>
-              </div>
+              {archived ? <ActionButton action={act("archiveReminder", r.id, false)}>Restaurar</ActionButton>
+                : <ActionButton action={act("setReminderActive", r.id, !r.active)}>{r.active ? "Pausar" : "Retomar"}</ActionButton>}
             </li>
           ))}
         </List>

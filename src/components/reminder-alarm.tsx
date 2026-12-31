@@ -112,15 +112,15 @@ export function ReminderAlarm({ items, name, settings }: { items: AlarmItem[]; n
   if ((!show || soundOnly) && !message) return null;
   const quiet = "press min-h-11 rounded-xl px-3 text-sm";
   return (
-    <div className={`alarm fixed inset-x-3 ${path === "/assistente" ? "top-[calc(0.75rem+env(safe-area-inset-top))]" : "alarm-low bottom-[calc(4.25rem+var(--dock)+env(safe-area-inset-bottom))] md:bottom-[calc(1rem+var(--dock))]"} z-20 mx-auto max-w-lg rounded-2xl border border-accent bg-raised p-4 shadow-xl shadow-black/50 md:left-60`} role="status">
+    <div className={`alarm fixed inset-x-3 ${path === "/assistente" ? "top-[calc(0.75rem+env(safe-area-inset-top))]" : "alarm-low bottom-[calc(4.25rem+var(--dock)+env(safe-area-inset-bottom))] md:bottom-[calc(1rem+var(--dock))]"} z-20 mx-auto max-w-lg rounded-2xl border border-accent bg-raised p-3 shadow-xl shadow-black/50 md:left-60`} role="status">
       {message ? (
         <p className="flex items-center justify-between gap-3"><span className={message.error ? "text-danger" : ""}>{message.text}</span>
           {message.undo && <button type="button" className="min-h-11 px-2 underline underline-offset-4" onClick={() => answer(message.undo!, null)}>Desfazer</button>}</p>
       ) : (
         <>
-          <p className="flex justify-between gap-3 text-sm text-accent"><span>{title}</span>{due.length > 1 && <span>mais {due.length - 1}</span>}</p>
-          <p className="mt-1 font-display text-xl font-semibold break-words">{current.title}<span className="font-normal text-soft">, {current.time}. Já fez?</span></p>
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Já fez?">
+          <p className="flex justify-between gap-3 text-xs text-accent"><span>{title}</span>{due.length > 1 && <span>mais {due.length - 1}</span>}</p>
+          <p className="line-clamp-2 font-display font-semibold break-words">{current.title}<span className="font-normal text-soft">, {current.time}. Já fez?</span></p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Já fez?">
             <button type="button" onClick={() => finish(current)} className="btn btn-accent press min-h-11 flex-1">Feita</button>
             <button type="button" onClick={() => answer(current, "esqueci")} className={`${quiet} border border-line`}>Esqueci</button>
             <button type="button" aria-expanded={more === current.key} onClick={() => setMore(more === current.key ? "" : current.key)} className={`${quiet} text-soft`}>Outra opção</button>

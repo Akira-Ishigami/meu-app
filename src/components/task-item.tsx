@@ -52,8 +52,7 @@ export const isOverdue = (task: Task, now: { date: string; time: string }) =>
   (task.due_date < now.date ||
     (task.due_date === now.date && task.due_time !== null && hhmm(task.due_time) < now.time));
 
-/** `brief` tira o botão Arquivar, para a tela Hoje ficar só com o que importa. */
-export function TaskItem({ task, now, brief }: { task: Task; now: { date: string; time: string }; brief?: boolean }) {
+export function TaskItem({ task, now }: { task: Task; now: { date: string; time: string } }) {
   const isDone = task.status === "concluida";
   const overdue = isOverdue(task, now);
   const due = task.due_date &&
@@ -93,11 +92,7 @@ export function TaskItem({ task, now, brief }: { task: Task; now: { date: string
       >
         <TaskFields task={task} />
       </FormSheet>
-      {!brief && (
-        <ActionButton action={act("archiveTask", task.id, !task.archived_at)}>
-          {task.archived_at ? "Restaurar" : "Arquivar"}
-        </ActionButton>
-      )}
+      {task.archived_at && <ActionButton action={act("archiveTask", task.id, false)}>Restaurar</ActionButton>}
       </div>
       </SwipeRow>
     </li>

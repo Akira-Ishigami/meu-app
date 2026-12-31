@@ -22,7 +22,7 @@ export function QuickMenu() {
     return () => removeEventListener("keydown", close);
   }, [open]);
   return (
-    <div className="hide-typing md:hidden">
+    <div className="quick hide-typing md:hidden">
       {open && <button type="button" tabIndex={-1} aria-label="Fechar atalhos" className="fixed inset-0 z-20 bg-black/60" onClick={() => setOpen(false)} />}
       <div className="hide-watching fixed right-3 bottom-[calc(4.5rem+var(--dock)+var(--alert)+env(safe-area-inset-bottom))] z-20 grid justify-items-end gap-2">
         {open && (

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Form from "next/form";
-import { ActionButton } from "@/components/actions";
 import { EditMark, FormSheet } from "@/components/form-sheet";
 import { PhotoInput } from "@/components/photo-input";
 import { Empty, Field, List, PageHeader } from "@/components/ui";
@@ -45,7 +44,7 @@ export default async function PlacesPage({ searchParams }: PageProps<"/guardei">
         <List>
           {places.map((p) => (
             <li key={p.id} className="flex items-center gap-3 py-3">
-              <FormSheet title="Mudou de lugar?" action={act("savePlace", p.id)} triggerClassName="flex min-w-0 flex-1 items-center gap-3 text-left" trigger={
+              <FormSheet title="Mudou de lugar?" action={act("savePlace", p.id)} remove={{ action: act("archiveItem", "places", p.id, true) }} triggerClassName="flex min-w-0 flex-1 items-center gap-3 text-left" trigger={
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element -- foto privada, sem otimização no servidor */}
                   {p.photo_id && <img src={`/api/fotos/${p.photo_id}`} alt="" loading="lazy" className="size-14 shrink-0 rounded-lg object-cover" />}
@@ -56,7 +55,6 @@ export default async function PlacesPage({ searchParams }: PageProps<"/guardei">
                   </span>
                 </>
               }><PlaceFields place={p} /></FormSheet>
-              <ActionButton action={act("archiveItem", "places", p.id, true)}>Arquivar</ActionButton>
             </li>
           ))}
         </List>

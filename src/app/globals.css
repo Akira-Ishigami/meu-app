@@ -749,7 +749,11 @@ dl.peep {
   --alert: 0rem;
 }
 :root:has(.alarm-low) {
-  --alert: 9.25rem;
+  --alert: 8rem;
+}
+/* O cartão de lembrete já ocupa o pé da tela: o botão de atalhos ficaria montado nele. */
+:root:has(.alarm-low) .quick {
+  display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

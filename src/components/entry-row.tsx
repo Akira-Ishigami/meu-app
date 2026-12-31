@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Entry } from "@/lib/agenda";
 import { MISSED } from "@/lib/answers";
-import { ActionButton, CheckToggle } from "./actions";
+import { CheckToggle } from "./actions";
 import { entryColor, isRoutine } from "./entry-color";
 import { BillFields } from "./bill-fields";
 import { EventFields } from "./event-form";
@@ -26,7 +26,7 @@ function editing(e: Entry) {
 }
 
 /** Linha da agenda: feriado, compromisso, tarefa, lembrete ou conta. */
-export function EntryRow({ entry: e, next, past, brief }: { entry: Entry; next?: boolean; past?: boolean; brief?: boolean }) {
+export function EntryRow({ entry: e, next, past }: { entry: Entry; next?: boolean; past?: boolean }) {
   const edit = editing(e);
   const text = (
     <>
@@ -46,13 +46,10 @@ export function EntryRow({ entry: e, next, past, brief }: { entry: Entry; next?:
       </span>
       {!isRoutine(e) && <span aria-hidden className={`w-1 shrink-0 self-stretch rounded-full ${entryColor(e)}`} />}
       {e.event ? (
-        <>
-          <FormSheet title="Editar compromisso" trigger={text} triggerClassName="min-w-0 flex-1 text-left" action={act("saveEvent", e.id)}>
-            <EventFields event={e.event} date={e.date} />
-          </FormSheet>
-          {!brief && <ActionButton action={act("archiveItem", "events", e.id, true)}
-            confirm={e.event.repeat === "nenhuma" ? undefined : "Arquivar este compromisso em todas as datas?"}>Arquivar</ActionButton>}
-        </>
+        <FormSheet title="Editar compromisso" trigger={text} triggerClassName="min-w-0 flex-1 text-left" action={act("saveEvent", e.id)}
+          remove={{ action: act("archiveItem", "events", e.id, true), confirm: e.event.repeat === "nenhuma" ? undefined : "Arquivar este compromisso em todas as datas?" }}>
+          <EventFields event={e.event} date={e.date} />
+        </FormSheet>
       ) : e.done === null ? (
         <div className={`min-w-0 flex-1 ${e.dayOff ? "text-danger" : ""}`}>{text}</div>
       ) : (

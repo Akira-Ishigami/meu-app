@@ -10,11 +10,11 @@ export const metadata: Metadata = { title: "Tarefas" };
 
 const STATUS: [string, string][] = [
   ["abertas", "Abertas"],
-  ["em_andamento", "Em andamento"],
-  ["concluidas", "Concluídas"],
+  ["em_andamento", "Andamento"],
+  ["concluidas", "Feitas"],
   ["arquivadas", "Arquivadas"],
 ];
-const PRIORITY: [string, string][] = [["todas", "Qualquer prioridade"], ["alta", "Alta"], ["media", "Média"], ["baixa", "Baixa"]];
+const PRIORITY: [string, string][] = [["todas", "Toda prioridade"], ["alta", "Alta"], ["media", "Média"], ["baixa", "Baixa"]];
 const pick = (options: [string, string][], value: unknown) =>
   options.find(([v]) => v === value)?.[0] ?? options[0][0];
 

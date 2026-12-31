@@ -22,7 +22,7 @@ const CONNECTION_ERROR = "Sem resposta do servidor. Verifique a conexão e tente
 
 /** Lápis ao lado do nome: mostra que tocar ali abre a edição. */
 export const EditMark = () => (
-  <span className="ml-2 inline-block align-[-0.1em] text-soft">
+  <span className="ml-1 inline-block align-[-0.1em] text-soft">
     <Icon path="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3" className="size-4" /><span className="sr-only">, editar</span>
   </span>
 );

@@ -175,12 +175,12 @@ export default async function TodayPage() {
         </div>
         {schedule.length + tasks.length > 0 ? (
           <List>
-            {tasks.map((t) => <TaskItem key={t.id} task={t} now={now} brief />)}
+            {tasks.map((t) => <TaskItem key={t.id} task={t} now={now} />)}
             {repeated.map((title) => (
               <RepeatCard key={title} title={title} next={next?.id} href={isWater(title) ? "/agua" : "/lembretes"}
                 items={schedule.filter((e) => isRepeated(e) && e.title === title).map((e) => ({ id: e.id, time: e.time!, done: Boolean(e.done), action: toggleAction(e) }))} />
             ))}
-            {schedule.filter((e) => !isRepeated(e)).map((e) => <EntryRow key={e.kind + e.id} entry={e} next={e === next} past={Boolean(e.time && e.time < now.time)} brief />)}
+            {schedule.filter((e) => !isRepeated(e)).map((e) => <EntryRow key={e.kind + e.id} entry={e} next={e === next} past={Boolean(e.time && e.time < now.time)} />)}
           </List>
         ) : <Empty>Nada marcado para hoje.</Empty>}
         <div className="flex flex-wrap gap-x-5">

@@ -44,14 +44,14 @@ export function Filters({ options, current, param, base }: {
   base: Record<string, string>;
 }) {
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]">
       {options.map(([value, label]) => (
         <Link
           key={value}
           href={{ query: { ...base, [param]: value } }}
           scroll={false}
           aria-current={value === current ? "true" : undefined}
-          className={`inline-flex min-h-10 items-center rounded-lg px-3 text-sm ${
+          className={`inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm whitespace-nowrap ${
             value === current ? "bg-raised text-ink" : "text-soft hover:text-ink"
           }`}
         >
