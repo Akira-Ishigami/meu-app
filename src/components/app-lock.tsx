@@ -52,6 +52,17 @@ export function AppLock({ lockOn, hasPasskey, words, name, children }: { lockOn:
   // Sem internet, atualizar recarregaria a tela inteira e perderia o que está sendo digitado.
   const refresh = useCallback(() => { if (!isOffline()) router.refresh(); }, [router]);
 
+  // O Claude e o iPhone gravam por fora: com o app na tela, pergunta se algo mudou e busca de novo.
+  const mark = useRef<string>(undefined);
+  const checkNews = useCallback(async () => {
+    if (document.visibilityState !== "visible" || isOffline()) return;
+    const response = await fetch("/api/novidades", { cache: "no-store" }).catch(() => null);
+    if (!response?.ok) return;
+    const { marca } = await response.json();
+    if (mark.current !== undefined && mark.current !== marca) refresh();
+    mark.current = marca;
+  }, [refresh]);
+
   const lock = useCallback(() => {
     cover(true);
     setLocked(true);
@@ -128,6 +139,7 @@ export function AppLock({ lockOn, hasPasskey, words, name, children }: { lockOn:
       refresh();
     };
     const timer = setInterval(() => {
+      void checkNews().catch(console.error);
       if (alarmOnScreen()) return;
       if (idle()) {
         expire();
@@ -144,7 +156,7 @@ export function AppLock({ lockOn, hasPasskey, words, name, children }: { lockOn:
       events.forEach((name) => document.removeEventListener(name, onUse));
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [locked, expire, refused, refresh, focusing, readingBible]);
+  }, [locked, expire, refused, refresh, checkNews, focusing, readingBible]);
 
   // Ao bloquear, a data passa para dentro da tela de bloqueio e continua visível.
   useEffect(() => {

@@ -19,6 +19,10 @@ const IDEAS = [
   "Como estão meus gastos este mês?",
 ];
 
+/** Endereços no texto, como as fontes de uma pesquisa, viram links. */
+const linked = (text: string) => text.split(/(https?:\/\/\S+)/).map((part, i) =>
+  i % 2 ? <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all underline underline-offset-4">{part}</a> : part);
+
 export function Chat({ initial, question, ready }: { initial: ChatMessage[]; question: string; ready: boolean }) {
   const router = useRouter();
   const [messages, setMessages] = useState(initial);
@@ -126,7 +130,7 @@ export function Chat({ initial, question, ready }: { initial: ChatMessage[]; que
           <div key={m.id} className={m.role === "user" ? "max-w-[85%] justify-self-end rounded-2xl rounded-br-sm bg-raised px-4 py-2.5" : "max-w-[95%]"}>
             {/* eslint-disable-next-line @next/next/no-img-element -- foto privada, sem otimização no servidor */}
             {m.photo && <img src={m.photo} alt="Foto enviada" className="mb-2 max-h-64 rounded-lg object-contain" />}
-            {m.content ? <p className="break-words whitespace-pre-line">{m.content}</p> : m.role === "assistant" && <p className="text-soft">Pensando...</p>}
+            {m.content ? <p className="break-words whitespace-pre-line">{linked(m.content)}</p> : m.role === "assistant" && <p className="text-soft">Pensando...</p>}
             {m.actions.length > 0 && (
               <ul className="mt-2 grid gap-1 border-l-2 border-accent pl-3 text-sm">
                 {m.actions.map((a, i) => <li key={i}>{a}</li>)}

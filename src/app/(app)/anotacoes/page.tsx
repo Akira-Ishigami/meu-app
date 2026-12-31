@@ -59,10 +59,11 @@ export default async function NotesPage({ searchParams }: PageProps<"/anotacoes"
                   const rest = [...(note.title ? lines : lines.slice(1)), ...note.tags.map((t) => `#${t}`)].join(" ");
                   return (
                     <li key={note.id}>
-                      <Link href={`/anotacoes/${note.id}`} className="block h-16">
-                        <span className="on-rule flex h-8 items-baseline gap-2">
-                          <span className="min-w-0 truncate">{note.title || lines[0]}</span>
-                          <span aria-hidden className="min-w-4 flex-1 border-b-2 border-dotted border-[var(--paper-soft)] opacity-50" />
+                      <Link href={`/anotacoes/${note.id}`} className="block">
+                        {/* Título comprido desce para a segunda linha; o número acompanha a última. */}
+                        <span className="on-rule flex items-end gap-2">
+                          <span className="line-clamp-2 min-w-0 break-words">{note.title || lines[0]}</span>
+                          <span aria-hidden className="mb-2 min-w-4 flex-1 border-b-2 border-dotted border-[var(--paper-soft)] opacity-50" />
                           {pages.has(note.id) && <span className="shrink-0"><span className="sr-only">folha </span>{pages.get(note.id)}</span>}
                         </span>
                         <span className="on-rule flex h-8 justify-between gap-3 text-lg text-[var(--paper-soft)]">

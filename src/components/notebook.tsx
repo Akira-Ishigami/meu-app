@@ -14,7 +14,7 @@ import { act } from "@/lib/offline/act";
 export function NotebookPage({ note, page, total, previous, next }: {
   note?: Note; page: number; total: number; previous?: string; next?: string;
 }) {
-  const { draft, change, photo, status, setStatus, save, area } = useNote(note);
+  const { draft, change, photo, status, setStatus, save, area, heading } = useNote(note);
   const chapter = note && pageOfNote(note.id);
 
   const set = (key: keyof Draft) => (event: { target: { value: string } }) => change({ [key]: event.target.value });
@@ -29,8 +29,11 @@ export function NotebookPage({ note, page, total, previous, next }: {
       <SwipeNav top previous={previous ? `/anotacoes/${previous}` : "/anotacoes"} next={next ? `/anotacoes/${next}` : note ? "/anotacoes/nova" : null}>
         <div className="book">
           <article className="paper">
-            <div className="flex h-16 shrink-0 items-end gap-3">
-              <input value={draft.title} onChange={set("title")} maxLength={200} placeholder="Título" aria-label="Título" className="on-rule !text-[1.75rem]" />
+            <div className="flex min-h-16 shrink-0 items-end gap-3">
+              {/* Quebra a linha quando o título é comprido; Enter passa para o texto. */}
+              <textarea ref={heading} rows={1} value={draft.title} onChange={(event) => change({ title: event.target.value.replace(/[\r\n]+/g, " ") })}
+                onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); area.current?.focus(); } }}
+                maxLength={200} placeholder="Título" aria-label="Título" className="on-rule block min-w-0 flex-1 resize-none overflow-hidden !text-[1.75rem]" />
               {page > 0 && <span className="on-rule shrink-0 text-lg text-[var(--paper-soft)]">{page}</span>}
             </div>
             <textarea ref={area} value={draft.content} onChange={set("content")} placeholder="Escreva aqui" aria-label="Texto da anotação"

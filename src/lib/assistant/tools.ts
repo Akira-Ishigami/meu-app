@@ -192,7 +192,11 @@ export function assistantTools({ supabase, today, photoId, onAction }: Context) 
     betaZodTool({
       name: "criar_anotacao",
       description: "Guarda um texto no caderno. Use para informações, ideias e conteúdo transcrito de fotos.",
-      inputSchema: z.object({ titulo: z.string().max(200), texto: z.string(), etiquetas: z.array(z.string()).optional(), anexar_foto: attach }),
+      inputSchema: z.object({
+        titulo: z.string().max(200).describe("Curto, de poucas palavras. A frase inteira vai em texto, não aqui."),
+        texto: z.string().describe("Conteúdo completo, com quebras de linha reais: uma por item de lista ou por ideia."),
+        etiquetas: z.array(z.string()).optional(), anexar_foto: attach,
+      }),
       run: async (n) => insert("notes", { title: n.titulo, content: n.texto, tags: n.etiquetas ?? [], ...photo(n.anexar_foto) }, `Anotado: ${n.titulo || "sem título"}`),
     }),
     betaZodTool({

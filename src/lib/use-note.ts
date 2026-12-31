@@ -27,6 +27,7 @@ export function useNote(note?: Note, fixed?: { id: string; title: string; tags: 
   const saved = useRef(JSON.stringify(draft));
   const queue = useRef<Promise<void>>(Promise.resolve());
   const area = useRef<HTMLTextAreaElement>(null);
+  const heading = useRef<HTMLTextAreaElement>(null);
 
   const change = useCallback((part: Partial<Draft>) => {
     latest.current = { ...latest.current, ...part };
@@ -75,9 +76,9 @@ export function useNote(note?: Note, fixed?: { id: string; title: string; tags: 
   }, [create]);
 
   useEffect(() => {
-    const element = area.current;
-    if (element) {
-      // A folha cresce com o texto.
+    // A folha cresce com o título e com o texto.
+    for (const element of [heading.current, area.current]) {
+      if (!element) continue;
       element.style.height = "0";
       element.style.height = `${element.scrollHeight}px`;
     }
@@ -97,5 +98,5 @@ export function useNote(note?: Note, fixed?: { id: string; title: string; tags: 
     };
   }, [save]);
 
-  return { draft, change, photo, status, setStatus, save, area };
+  return { draft, change, photo, status, setStatus, save, area, heading };
 }

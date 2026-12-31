@@ -98,6 +98,7 @@ export async function POST(request: Request) {
       };
       const actions: string[] = [];
       let answer = "";
+      const sources = new Set<string>();
       const say = (part: string) => {
         answer += part;
         send({ type: "text", text: part });
@@ -114,17 +115,27 @@ export async function POST(request: Request) {
           thread: false,
           // Instruções e ferramentas não mudam entre mensagens, então ficam em cache.
           system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-          tools: assistantTools({
-            supabase, today: now.date, photoId,
-            onAction: (label) => { actions.push(label); send({ type: "action", text: label }); },
-          }),
+          tools: [
+            ...assistantTools({
+              supabase, today: now.date, photoId,
+              onAction: (label) => { actions.push(label); send({ type: "action", text: label }); },
+            }),
+            // Roda nos servidores da Anthropic e é cobrada por busca, além dos tokens.
+            {
+              type: "web_search_20260318", name: "web_search", max_uses: 5, allowed_callers: ["direct"],
+              user_location: { type: "approximate", city: "Vilhena", region: "Rondônia", country: "BR", timezone: "America/Porto_Velho" },
+            },
+          ],
           messages,
           stream: true,
         });
         for await (const turn of runner) {
           if (answer && !answer.endsWith("\n")) say("\n");
-          for await (const event of turn)
-            if (event.type === "content_block_delta" && event.delta.type === "text_delta") say(event.delta.text);
+          for await (const event of turn) {
+            if (event.type !== "content_block_delta") continue;
+            if (event.delta.type === "text_delta") say(event.delta.text);
+            else if (event.delta.type === "citations_delta" && event.delta.citation.type === "web_search_result_location") sources.add(event.delta.citation.url);
+          }
           const message = await turn.finalMessage();
           const wantsTool = message.content.some((b) => b.type === "tool_use");
           if (message.stop_reason === "refusal") {
@@ -134,6 +145,8 @@ export async function POST(request: Request) {
           // Pedido de ferramenta cortado no meio não pode ser executado.
           if (wantsTool && message.stop_reason !== "tool_use") throw new Error(`ferramenta interrompida: ${message.stop_reason}`);
         }
+        // Quem mostra resultado de pesquisa precisa mostrar de onde veio.
+        if (sources.size) say(`\n\nFontes:\n${[...sources].join("\n")}`);
         if (!answer.trim()) say(actions.length ? "Pronto, gravei." : "Não consegui concluir. Pode repetir de outro jeito?");
       } catch (error) {
         console.error("[assistente]", error instanceof Error ? error.message : error);
