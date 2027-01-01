@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { FRASES } from "@/data/apoio";
 import { dueItems } from "./alarm";
 import { fill } from "./cheer";
-import { hhmm } from "./dates";
+import { hhmm, nowLocal } from "./dates";
 import { isQuiet, NOTIFY_DEFAULT, phraseList, type NotifySettings } from "./notify";
 import { occursOn, type Rule } from "./recurrence";
 import type { AlarmKind } from "./ring";
@@ -15,6 +15,8 @@ export type PushPerson = {
   tasks: { id: string; title: string; time: string }[];
   /** Só os despertadores que tocam hoje. */
   alarms: { id: string; title: string; kind: AlarmKind; time: string }[];
+  /** Computadores ligados nos últimos minutos. */
+  computers?: { id: number; name: string; at: string }[];
 };
 export type Push = { key: string; tag: string; title: string; body: string; url: string };
 
@@ -48,7 +50,11 @@ export function pushDue(p: PushPerson, now: { date: string; time: string }, rand
       title: s.show_title ? a.title : "Meu Dia", body: `São ${hhmm(a.time)}. Toque para abrir.`,
     }];
   });
-  const always = test.concat(alarms);
+  // Saber que ligaram o computador vale também no silêncio.
+  const computers = (p.computers ?? []).map((c): Push => ({
+    key: `pc:${c.id}`, tag: `pc:${c.name}`, url: "/computadores", title: "Computador ligado", body: `${c.name} foi ligado às ${nowLocal(new Date(c.at)).time}.`,
+  }));
+  const always = test.concat(alarms, computers);
   if (isQuiet({ quiet_from: s.quiet_from && hhmm(s.quiet_from), quiet_to: s.quiet_to && hhmm(s.quiet_to) }, now.time)) return always;
   const today = p.reminders.filter((r) => occursOn(r, now.date));
   const cups = today.filter((r) => isWater(r.title));

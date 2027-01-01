@@ -6,7 +6,7 @@ import { beforeAll, expect, it } from "vitest";
 const A = "00000000-0000-0000-0000-00000000000a";
 const B = "00000000-0000-0000-0000-00000000000b";
 const TABLES = ["tasks", "notes", "reading_plans", "reading_plan_days", "reminders", "reminder_completions", "passkeys", "photos", "expenses", "incomes", "category_limits",
-  "finance_settings", "bills", "bill_payments", "events", "places", "lists", "list_items", "chat_messages", "bible_places", "bible_marks", "wishes", "capture_keys", "notices", "profiles", "songs", "alarms", "notify_settings", "spotify_accounts", "youtube_accounts", "emails", "claude_accounts", "push_subscriptions", "calendar_keys", "video_history"];
+  "finance_settings", "bills", "bill_payments", "events", "places", "lists", "list_items", "chat_messages", "bible_places", "bible_marks", "wishes", "capture_keys", "notices", "profiles", "songs", "alarms", "notify_settings", "spotify_accounts", "youtube_accounts", "emails", "claude_accounts", "push_subscriptions", "calendar_keys", "video_history", "devices", "device_events", "device_commands"];
 let db: PGlite;
 
 const as = async (user: string) =>
@@ -223,6 +223,25 @@ it("resposta \"esqueci\" para de cobrar, e o calendário só abre com a chave", 
   await db.exec("update calendar_keys set archived_at = now()");
   await db.exec("reset role; set role anon;");
   await expect(db.exec("select calendar_feed('chave-certa', '2033-03-03')")).rejects.toThrow(/chave inválida/);
+});
+
+it("computador: dá sinal, leva só pedidos novos e de uma lista fechada", async () => {
+  await as(A);
+  const ping = async (event: string | null) => (await db.query<{ command: string }>("select command from device_ping('PC de teste', $1)", [event])).rows;
+  expect(await ping("iniciou")).toHaveLength(0);
+  expect(await ping("iniciou")).toHaveLength(0); // reabrir o programa não é ligar de novo
+  expect((await db.query<{ kind: string }>("select kind from device_events")).rows.map((r) => r.kind)).toEqual(["ligou"]);
+  await db.exec("insert into device_commands (device_id, command) select id, 'bloquear' from devices");
+  await db.exec("insert into device_commands (device_id, command, created_at) select id, 'desligar', now() - interval '5 minutes' from devices");
+  await expect(db.exec("insert into device_commands (device_id, command) select id, 'formatar' from devices")).rejects.toThrow(/check/);
+  expect((await ping(null)).map((r) => r.command)).toEqual(["bloquear"]);
+  expect(await ping(null)).toHaveLength(0);
+  const id = (await db.query<{ id: string }>("select id from devices")).rows[0].id;
+  await as(B);
+  expect((await db.query("select * from devices")).rows).toHaveLength(0);
+  await expect(db.exec(`insert into device_commands (device_id, command) values ('${id}', 'desligar')`)).rejects.toThrow(/foreign key|row-level/);
+  await db.exec("reset role; set role anon;");
+  await expect(db.exec("select device_ping('x')")).rejects.toThrow(/permission denied/);
 });
 
 it("recusa uma segunda conta depois de publicado", async () => {

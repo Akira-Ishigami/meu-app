@@ -25,6 +25,8 @@ export async function POST(request: Request) {
   let [sent, failed] = [0, 0];
 
   for (const person of people) {
+    const { data: computers } = await supabase.rpc("push_computers", { p_secret: secret, p_user: person.user_id });
+    person.computers = (computers ?? []) as PushPerson["computers"];
     const due = pushDue(person, now);
     if (!due.length) continue;
     // Reserva antes de enviar: na dúvida, um aviso a menos em vez de dois iguais.

@@ -20,6 +20,7 @@ export const ICONS = {
   noticias: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12.500h7M7 16h4",
   cotacoes: "M4 19h16M5 15l4-5 4 3 6-8M15 5h4v4",
   configuracoes: "M4 7h9M17 7h3M13 5v4M4 17h3M11 17h9M7 15v4",
+  computadores: "M4 5h16v11H4zM9 20h6M12 16v4",
   mais: "M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z",
 };
 
@@ -41,6 +42,7 @@ export const AREAS: { title: string; items: Item[] }[] = [
       { href: "/biblia", label: "Bíblia", icon: ICONS.biblia, hint: "Livro inteiro, busca e plano" },
       { href: "/musica", label: "Música", icon: ICONS.musica, hint: "Spotify, YouTube e rádios" },
       { href: "/jogos", label: "Jogos", icon: ICONS.jogos, hint: "Genius, Senha, Luzes e 2048" },
+      { href: "/computadores", label: "Meus computadores", icon: ICONS.computadores, hint: "Ver, bloquear, suspender e desligar" },
     ],
   },
   {

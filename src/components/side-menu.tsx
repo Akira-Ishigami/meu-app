@@ -13,7 +13,7 @@ export const TOP = pick("/", "/agenda", "/tarefas", "/emails", "/assistente");
 export const GROUPS: { title: string; icon: string; items: Item[] }[] = [
   { title: "Dinheiro", icon: ICONS.gastos, items: pick("/gastos", "/gastos/desejos", "/gastos/cotacoes", "/gastos/avisos") },
   { title: "Não esquecer", icon: ICONS.lembretes, items: pick("/lembretes", "/anotacoes", "/listas", "/guardei") },
-  { title: "Rotina", icon: ICONS.agua, items: pick("/biblia", "/agua", "/despertador") },
+  { title: "Rotina", icon: ICONS.agua, items: pick("/biblia", "/agua", "/despertador", "/computadores") },
   { title: "Lazer", icon: ICONS.musica, items: pick("/musica", "/noticias", "/jogos") },
 ];
 /** Conectar o Claude fica dentro de Configurações. */
