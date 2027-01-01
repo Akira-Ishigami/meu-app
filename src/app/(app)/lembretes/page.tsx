@@ -90,7 +90,7 @@ export default async function RemindersPage({ searchParams }: PageProps<"/lembre
                 title="Editar lembrete"
                 action={act("saveReminder", r.id)}
                 triggerClassName="min-w-0 flex-1 text-left"
-                remove={archived ? undefined : { action: act("archiveReminder", r.id, true), confirm: "Arquivar este lembrete em todas as datas?" }}
+                remove={archived ? undefined : { action: act("archiveReminder", r.id, true), confirm: "Apagar este lembrete de todas as datas?" }}
                 trigger={
                   <>
                     <span className={`block break-words ${r.active ? "" : "text-soft"}`}>{r.title}<EditMark /></span>
@@ -112,7 +112,7 @@ export default async function RemindersPage({ searchParams }: PageProps<"/lembre
         <Empty>{archived ? "Nenhum lembrete arquivado." : "Nenhum lembrete ainda."}</Empty>
       )}
       <Link className="mt-2 inline-flex min-h-10 items-center text-sm text-soft hover:text-ink" href={archived ? "/lembretes" : "/lembretes?arquivados=1"}>
-        {archived ? "Voltar aos lembretes" : "Ver arquivados"}
+        {archived ? "Voltar aos lembretes" : "Ver apagados"}
       </Link>
 
       {archived ? (
@@ -134,8 +134,8 @@ export default async function RemindersPage({ searchParams }: PageProps<"/lembre
             {reading ? (
               <>
                 <ReadingCard reading={reading} />
-                <ActionButton confirm="Arquivar este plano? Seu progresso fica guardado e você pode restaurar depois." action={act("archivePlan", reading.plan.id, true)}>
-                  Arquivar plano
+                <ActionButton confirm="Apagar este plano? Seu progresso fica guardado e você pode restaurar depois." action={act("archivePlan", reading.plan.id, true)}>
+                  Apagar plano
                 </ActionButton>
               </>
             ) : (

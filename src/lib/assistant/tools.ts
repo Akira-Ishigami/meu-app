@@ -32,7 +32,9 @@ const reais = z.number().positive().max(20_000_000).describe("Valor em reais, ex
 const attach = z.boolean().optional().describe("true para anexar a foto enviada nesta mensagem");
 const cents = (value: number) => Math.round(value * 100);
 
-/** Ferramentas do assistente. Nenhuma apaga dados. O servidor MCP usa as mesmas. */
+const DELETABLE = { tarefa: "tasks", lembrete: "reminders", compromisso: "events", anotacao: "notes", despertador: "alarms", conta: "bills" } as const;
+
+/** Ferramentas do assistente. Apagar só arquiva. O servidor MCP usa as mesmas. */
 export function assistantTools({ supabase, today, photoId, onAction }: Context) {
   const insert = async (table: string, values: Record<string, unknown>, label: string) => {
     const { data, error } = await supabase.from(table).insert({ ...values, origin: "claude" }).select("id").single();
@@ -46,6 +48,29 @@ export function assistantTools({ supabase, today, photoId, onAction }: Context) 
   const photo = (use?: boolean) => (use && photoId ? { photo_id: photoId } : {});
 
   return [
+    betaZodTool({
+      name: "apagar",
+      description: "Apaga uma tarefa, lembrete (em todas as datas), compromisso, anotação, despertador ou conta fixa. Só quando a pessoa pedir. Para um lembrete que só não vale em um dia, use pular_lembrete. Pegue o id em ver_agenda, ver_tarefas, buscar_anotacoes, ver_despertadores ou ver_gastos.",
+      inputSchema: z.object({ tipo: z.enum(Object.keys(DELETABLE) as [keyof typeof DELETABLE]), id: z.uuid(), nome: z.string() }),
+      run: async ({ tipo, id, nome }) => {
+        const row = unwrap(await supabase.from(DELETABLE[tipo]).update({ archived_at: new Date().toISOString() }).eq("id", id).select("id").maybeSingle());
+        if (!row) throw new Error("Não encontrei para apagar.");
+        onAction(`Apagado: ${nome}`);
+        return "ok";
+      },
+    }),
+    betaZodTool({
+      name: "pular_lembrete",
+      description: "Tira um lembrete de um único dia ('hoje não tem igreja'), sem apagar os outros dias. Pegue o id em ver_agenda.",
+      inputSchema: z.object({ id: z.uuid(), titulo: z.string(), data: date.optional().describe("Padrão: hoje") }),
+      run: async (r) => {
+        const { error } = await supabase.from("reminder_completions").upsert(
+          { reminder_id: r.id, occurrence_on: r.data ?? today, completed_at: null, answer: "nao" }, { onConflict: "reminder_id,occurrence_on" });
+        if (error) throw new Error("Lembrete não encontrado.");
+        onAction(`Hoje não: ${r.titulo}`);
+        return "ok";
+      },
+    }),
     betaZodTool({
       name: "ver_agenda",
       description: "Lê feriados, datas comemorativas, compromissos, eventos, aniversários, tarefas com data, lembretes e contas a vencer em um período de até 31 dias. Use antes de responder sobre o dia ou a semana.",
@@ -128,12 +153,12 @@ export function assistantTools({ supabase, today, photoId, onAction }: Context) 
       run: async () => {
         const now = nowLocal();
         return JSON.stringify((await loadAlarms(supabase)).map((a) => ({
-          titulo: a.title, hora: hhmm(a.time), tipo: ALARM_KINDS[a.kind], dias: describeDays(a, today), ligado: isOn(a, momentOf(now.date, now.time)), contas_para_desligar: a.math })));
+          id: a.id, titulo: a.title, hora: hhmm(a.time), tipo: ALARM_KINDS[a.kind], dias: describeDays(a, today), ligado: isOn(a, momentOf(now.date, now.time)), contas_para_desligar: a.math })));
       },
     }),
     betaZodTool({
       name: "criar_despertador",
-      description: "Cria um despertador para acordar, dormir ou outro momento. Só toca com o app aberto: avise a pessoa.",
+      description: "Cria um despertador para acordar, dormir ou outro momento. Com o app fechado o celular só recebe uma notificação; o toque completo precisa do app aberto. Avise a pessoa.",
       inputSchema: z.object({
         titulo: z.string().min(1).max(200), hora: time, tipo: z.enum(["acordar", "dormir", "geral"]),
         dias_semana: z.array(z.number().int().min(0).max(6)).optional().describe("0 = domingo. Sem dias, toca uma vez só."),
@@ -204,7 +229,7 @@ export function assistantTools({ supabase, today, photoId, onAction }: Context) 
       description: "Procura no caderno. Todas as palavras precisam aparecer; use poucas palavras-chave.",
       inputSchema: z.object({ busca: z.string() }),
       run: async ({ busca }) => {
-        let query = supabase.from("notes").select("title, content, tags, updated_at").is("archived_at", null).order("updated_at", { ascending: false }).limit(10);
+        let query = supabase.from("notes").select("id, title, content, tags, updated_at").is("archived_at", null).order("updated_at", { ascending: false }).limit(10);
         for (const word of normalizeSearch(busca).split(/\s+/).filter(Boolean)) query = query.ilike("search_text", `%${escapeLike(word)}%`);
         return JSON.stringify(unwrap(await query));
       },

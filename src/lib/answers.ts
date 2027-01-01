@@ -13,4 +13,4 @@ export const REPLY: Record<Asked["kind"], Record<Answer, string>> = {
   lembrete: { esqueci: "Acontece. Hoje não cobro mais.", nao: "Certo, hoje não." },
   leitura: { esqueci: "Acontece. A leitura fica para quando der.", nao: "Certo. A leitura continua no plano." },
 };
-export const MISSED: Record<Answer, string> = { esqueci: "Você esqueceu", nao: "Ficou sem fazer" };
+export const MISSED: Record<Answer, string> = { esqueci: "Você esqueceu", nao: "Hoje não" };

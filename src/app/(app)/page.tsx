@@ -1,3 +1,4 @@
+import { Celebrate } from "@/components/celebrate";
 import Link from "next/link";
 import { DailyWordButton } from "@/components/daily-word";
 import { EntryRow, toggleAction } from "@/components/entry-row";
@@ -128,6 +129,7 @@ export default async function TodayPage() {
         </h1>
       </ShrinkHeader>
 
+      {today.some((e) => e.kind === "feriado" || e.event?.category === "aniversario" || e.event?.category === "evento") && <Celebrate day={now.date} />}
       <FocusDeck items={deck} name={name} finished={total > 0 && doneCount === total} next={next && `${next.title}, às ${hhmm(next.time!)}`} />
       {mood && <CheerLine {...mood} name={name} moment={`${now.date} ${Math.floor(clock / 180)} ${doneCount}`} />}
       <NotifyPrompt />

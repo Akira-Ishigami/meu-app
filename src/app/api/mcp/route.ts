@@ -23,6 +23,8 @@ async function handle(request: Request) {
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(new URL("/api/mcp", publicUrl(request))),
   })(request);
   if (auth instanceof Response) return auth;
+  // O servidor não manda avisos por conta própria: sem conexão aberta à espera, que estourava os 60 s.
+  if (request.method === "GET") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE" } });
   // Mostra na tela de conexão que o Claude chegou até aqui. Não atrasa a resposta.
   after(async () => {
     const { url, key, db } = supabaseEnv();

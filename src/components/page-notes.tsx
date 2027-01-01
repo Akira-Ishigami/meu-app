@@ -57,7 +57,7 @@ export function PageNotes({ title, book, chapter, note, children }: { title: str
         </div>
         {archived ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-soft">A anotação desta página está arquivada.</p>
+            <p className="text-soft">A anotação desta página foi apagada.</p>
             <ActionButton action={act("archiveNote", id, false)}>Restaurar</ActionButton>
           </div>
         ) : (

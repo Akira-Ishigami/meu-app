@@ -20,8 +20,8 @@ export type Push = { key: string; tag: string; title: string; body: string; url:
 
 /** Quantas vezes o celular chama pelo mesmo item: na hora e mais duas. Com o app aberto, ele insiste até marcar. */
 const TIMES = 3;
-/** Minutos em que o despertador ainda chama. O de acordar chama a cada minuto; os outros, uma vez. */
-const ALARM_MINUTES = 3;
+/** Quantas vezes o despertador chama, uma por minuto. O de acordar insiste mais. */
+const ALARM_CALLS: Record<AlarmKind, number> = { acordar: 5, dormir: 2, geral: 2 };
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const pick = <T>(list: readonly T[], random: () => number) => list[Math.floor(random() * list.length)];
 
@@ -42,9 +42,9 @@ export function pushDue(p: PushPerson, now: { date: string; time: string }, rand
   // Despertador foi pedido para essa hora: toca também no silêncio.
   const alarms = p.alarms.flatMap((a): Push[] => {
     const late = minutes(now.time) - minutes(a.time);
-    if (late < 0 || late >= ALARM_MINUTES) return [];
+    if (late < 0 || late >= ALARM_CALLS[a.kind]) return [];
     return [{
-      key: `despertador:${a.id}:${now.date}:${hhmm(a.time)}:${a.kind === "acordar" ? late : 0}`, tag: `despertador:${a.id}`, url: "/",
+      key: `despertador:${a.id}:${now.date}:${hhmm(a.time)}:${late}`, tag: `despertador:${a.id}:${late}`, url: "/",
       title: s.show_title ? a.title : "Meu Dia", body: `São ${hhmm(a.time)}. Toque para abrir.`,
     }];
   });

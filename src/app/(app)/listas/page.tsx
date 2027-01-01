@@ -54,7 +54,7 @@ export default async function ListsPage() {
                 <AddItems listId={list.id} listName={list.name} />
                 <div className="mt-2 -ml-3 flex flex-wrap">
                   {done > 0 && <ActionButton action={act("resetList", list.id)}>Desmarcar tudo</ActionButton>}
-                  <ActionButton confirm={`Arquivar a lista ${list.name}?`} action={act("archiveItem", "lists", list.id, true)}>Arquivar lista</ActionButton>
+                  <ActionButton confirm={`Apagar a lista ${list.name}?`} action={act("archiveItem", "lists", list.id, true)}>Apagar lista</ActionButton>
                 </div>
               </section>
             );

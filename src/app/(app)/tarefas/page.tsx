@@ -12,7 +12,7 @@ const STATUS: [string, string][] = [
   ["abertas", "Abertas"],
   ["em_andamento", "Andamento"],
   ["concluidas", "Feitas"],
-  ["arquivadas", "Arquivadas"],
+  ["arquivadas", "Apagadas"],
 ];
 const PRIORITY: [string, string][] = [["todas", "Toda prioridade"], ["alta", "Alta"], ["media", "Média"], ["baixa", "Baixa"]];
 const pick = (options: [string, string][], value: unknown) =>

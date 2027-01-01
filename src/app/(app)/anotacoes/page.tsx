@@ -44,7 +44,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/anotacoes"
         <button className="btn btn-quiet">Buscar</button>
       </Form>
       <div className="mb-3 flex gap-4 text-sm text-soft">
-        <Link className={link} href={archived ? "/anotacoes" : "/anotacoes?arquivadas=1"}>{archived ? "Voltar ao caderno" : "Ver arquivadas"}</Link>
+        <Link className={link} href={archived ? "/anotacoes" : "/anotacoes?arquivadas=1"}>{archived ? "Voltar ao caderno" : "Ver apagadas"}</Link>
         {term && <Link className={link} href={archived ? "/anotacoes?arquivadas=1" : "/anotacoes"}>Limpar busca</Link>}
       </div>
       <SwipeNav top previous={null} next={!archived && notes[0] ? `/anotacoes/${notes[0].id}` : null}>

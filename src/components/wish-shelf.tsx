@@ -59,7 +59,7 @@ function WishCard({ wish: w, available, today }: { wish: Wish; available: number
           </FormSheet>
           {w.link && <a href={w.link} target="_blank" rel="noopener noreferrer" className="btn min-h-13 border border-line">Ver na loja</a>}
           <FormSheet title="Editar desejo" trigger="Editar" triggerClassName="btn border border-line" action={act("saveWish", w.id)}><WishFields wish={w} /></FormSheet>
-          <span className="grid"><ActionButton action={act("archiveItem", "wishes", w.id, true)}>Arquivar</ActionButton></span>
+          <span className="grid"><ActionButton confirm="Apagar?" action={act("archiveItem", "wishes", w.id, true)}>Apagar</ActionButton></span>
         </div>
       </Sheet>
     </li>

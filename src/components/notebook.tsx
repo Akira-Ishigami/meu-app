@@ -55,7 +55,7 @@ export function NotebookPage({ note, page, total, previous, next }: {
       <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
         <div className="flex items-center">
           {previous ? <Link href={`/anotacoes/${previous}`} className={turn} aria-label="Folha anterior">‹</Link> : <span className={`${turn} opacity-30`} aria-hidden>‹</span>}
-          <span className="text-sm text-soft">{!note ? "Folha nova" : page ? `Folha ${page} de ${total}` : "Folha arquivada"}</span>
+          <span className="text-sm text-soft">{!note ? "Folha nova" : page ? `Folha ${page} de ${total}` : "Folha apagada"}</span>
           {next ? <Link href={`/anotacoes/${next}`} className={turn} aria-label="Próxima folha">›</Link> : <span className={`${turn} opacity-30`} aria-hidden>›</span>}
         </div>
         <div className="flex">
@@ -68,7 +68,7 @@ export function NotebookPage({ note, page, total, previous, next }: {
               try { await save(await compressPhoto(file)); } catch { setStatus({ error: PHOTO_ERROR }); }
             }} />
           </label>
-          {note && <ActionButton action={act("archiveNote", note.id, !note.archived_at)}>{note.archived_at ? "Restaurar" : "Arquivar"}</ActionButton>}
+          {note && <ActionButton confirm={note.archived_at ? undefined : "Apagar esta anotação? Dá para recuperar em Ver apagadas, no índice."} action={act("archiveNote", note.id, !note.archived_at)}>{note.archived_at ? "Restaurar" : "Apagar"}</ActionButton>}
         </div>
       </div>
     </>

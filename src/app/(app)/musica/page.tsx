@@ -79,7 +79,7 @@ export default async function MusicPage({ searchParams }: PageProps<"/musica">) 
                 <h3 className="font-display text-xl font-semibold break-words">{song.title}</h3>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <SongButtons song={song} connected={connected} />
-                  <span className="-ml-3 inline-flex"><ActionButton action={act("archiveItem", "songs", song.id, true)}>Arquivar</ActionButton></span>
+                  <span className="-ml-3 inline-flex"><ActionButton confirm="Apagar?" action={act("archiveItem", "songs", song.id, true)}>Apagar</ActionButton></span>
                 </div>
               </li>
             ))}

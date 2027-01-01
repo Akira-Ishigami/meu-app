@@ -15,6 +15,8 @@ type Props = {
   startOpen?: boolean;
   /** Tira o item de dentro do próprio formulário de edição. */
   remove?: { action: Act; confirm?: string };
+  /** Outra ação sobre o item, acima dos botões. */
+  extra?: ReactNode;
   children: ReactNode;
 };
 
@@ -28,14 +30,17 @@ export const EditMark = () => (
 );
 
 /** Botão que abre um formulário em painel. Em caso de erro, mantém o que foi digitado. */
-export function FormSheet({ title, trigger, triggerClassName, action, startOpen = false, remove, children }: Props) {
+export function FormSheet({ title, trigger, triggerClassName, action, startOpen = false, remove, extra, children }: Props) {
   const [open, setOpen] = useState(startOpen);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (open) dialog.current?.showModal();
+    if (!open || !dialog.current) return;
+    dialog.current.showModal();
+    // Ao editar, o foco não fica no primeiro campo: no iPhone o teclado subiria por cima do formulário.
+    if (dialog.current.querySelector<HTMLInputElement>("input:not([type=hidden]), textarea")?.value) dialog.current.focus();
   }, [open]);
 
   function show() {
@@ -49,7 +54,7 @@ export function FormSheet({ title, trigger, triggerClassName, action, startOpen 
         {trigger}
       </button>
       {open && (
-        <dialog ref={dialog} className="sheet text-left" aria-label={title} onClose={() => setOpen(false)}>
+        <dialog ref={dialog} tabIndex={-1} className="sheet text-left" aria-label={title} onClose={() => setOpen(false)}>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -65,8 +70,9 @@ export function FormSheet({ title, trigger, triggerClassName, action, startOpen 
             <h2 className="mb-5 font-display text-xl font-semibold">{title}</h2>
             <div className="grid gap-4">{children}</div>
             {error && <p role="alert" className="mt-4 text-danger">{error}</p>}
+            {extra && <div className="mt-4 flex flex-wrap gap-2">{extra}</div>}
             <div className="mt-6 flex justify-end gap-2">
-              {remove && <span className="mr-auto -ml-3 flex flex-wrap"><ActionButton action={remove.action} confirm={remove.confirm}>Arquivar</ActionButton></span>}
+              {remove && <span className="mr-auto -ml-3 flex flex-wrap"><ActionButton action={remove.action} confirm={remove.confirm ?? "Apagar?"}>Apagar</ActionButton></span>}
               <button type="button" className="btn btn-quiet" onClick={() => dialog.current?.close()}>
                 Cancelar
               </button>

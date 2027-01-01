@@ -38,12 +38,12 @@ it("o teste sai até no silêncio e uma vez por pedido", () => {
   const settings = { reminders: true, tasks: true, reading: true, tone: "suave" as const, every_minutes: 10, quiet_from: "08:00:00", quiet_to: "10:00:00", phrases: "", show_title: true };
   expect(at("09:00", person({ settings, test: "2026-12-28T13:00:00Z" })).map((d) => d.key)).toEqual(["teste:2026-12-28T13:00:00Z"]);
 });
-it("o despertador chama no silêncio: acordar três vezes, dormir uma", () => {
+it("o despertador chama no silêncio: acordar cinco vezes, dormir duas", () => {
   const settings = { reminders: true, tasks: true, reading: true, tone: "suave" as const, every_minutes: 10, quiet_from: "22:00:00", quiet_to: "07:00:00", phrases: "", show_title: true };
   const alarms = [{ id: "x", title: "Acordar", kind: "acordar" as const, time: "06:00:00" }, { id: "y", title: "Dormir", kind: "dormir" as const, time: "22:30:00" }];
   const keys = (times: string[]) => new Set(times.flatMap((t) => at(t, person({ settings, alarms, reminders: [] }))).map((d) => d.key)).size;
-  expect(keys(["05:59", "06:00", "06:01", "06:02", "06:03"])).toBe(3);
-  expect(keys(["22:29", "22:30", "22:31", "22:32", "22:33"])).toBe(1);
+  expect(keys(["05:59", "06:00", "06:01", "06:02", "06:03", "06:04", "06:05"])).toBe(5);
+  expect(keys(["22:29", "22:30", "22:31", "22:32", "22:33"])).toBe(2);
 });
 it("a leitura abre a Bíblia e o conteúdo segue o formato que o iPhone mostra sozinho", () => {
   const [push] = at("21:00", person({ reminders: [{ ...daily, id: "l", title: "Leitura bíblica", kind: "leitura_biblica", time: "21:00:00" }] }));

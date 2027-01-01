@@ -52,7 +52,7 @@ export default async function AlarmPage() {
       <div className="flex items-center gap-4">
         <FormSheet title="Mudar despertador" action={act("saveAlarm", a.id)} triggerClassName="min-w-0 flex-1 text-left" trigger={face(hhmm(a.time), a.title, describeDays(a, now.date), isOn(a, clock))}>
           <AlarmFields alarm={a} />
-          <div className="-ml-3 flex"><TestAlarm ring={ringOf(a, now.date)} /><ActionButton action={act("archiveItem", "alarms", a.id, true)}>Excluir</ActionButton></div>
+          <div className="-ml-3 flex"><TestAlarm ring={ringOf(a, now.date)} /><ActionButton confirm="Apagar este despertador?" action={act("archiveItem", "alarms", a.id, true)}>Apagar</ActionButton></div>
         </FormSheet>
         <Switch checked={isOn(a, clock)} label={`Ligar ${a.title}, ${hhmm(a.time)}`} action={act("setAlarmActive", a.id)} />
       </div>
@@ -91,9 +91,31 @@ export default async function AlarmPage() {
         {alarms.filter((a) => a.kind === "geral").map(row)}
       </List>
 
+      {alarms.some((a) => isOn(a, clock)) && (
+        <section aria-labelledby="relogio" className="mt-6 rounded-2xl bg-surface p-4">
+          <h2 id="relogio" className="font-medium">Tocar com o app fechado</h2>
+          <p className="mt-1 text-sm text-soft">O iPhone não deixa um site tocar fechado. Quem toca é o Relógio: toque no horário para criar o alarme lá.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {alarms.filter((a) => isOn(a, clock)).map((a) => (
+              <a key={a.id} href={`shortcuts://run-shortcut?name=Alarme%20Meu%20Dia&input=text&text=${hhmm(a.time)}`} className="btn press border border-line">{a.title}, {hhmm(a.time)}</a>
+            ))}
+          </div>
+          <details className="mt-2 text-sm text-soft">
+            <summary className="flex min-h-11 items-center">Preparar uma vez só</summary>
+            <ol className="grid list-decimal gap-1 pl-5">
+              <li>Abra o app Atalhos e toque em +.</li>
+              <li>Dê o nome Alarme Meu Dia, escrito assim.</li>
+              <li>Adicione a ação Criar Alarme.</li>
+              <li>Na hora do alarme, escolha Entrada do Atalho e salve.</li>
+              <li>Para repetir nos outros dias, ligue Repetir no alarme, no Relógio.</li>
+            </ol>
+          </details>
+        </section>
+      )}
+
       <div className="mt-6 rounded-2xl bg-surface p-4">
         <NightMode alarms={alarms} entries={entries} />
-        <p className="mt-3 text-sm text-soft">Com o app fechado, chega só um aviso, que não toca no modo silencioso. O despertador inteiro, com som e contas, precisa do app aberto. Para acordar, deixe também o alarme do iPhone.</p>
+        <p className="mt-3 text-sm text-soft">Com o app fechado, chega só um aviso, que não toca no modo silencioso. O despertador inteiro, com som e contas, precisa do app aberto.</p>
       </div>
 
       {activities.length > 0 && (
